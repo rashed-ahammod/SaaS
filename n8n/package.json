@@ -9,6 +9,6 @@
     "push-statement": "node scripts/push-statement.mjs"
   },
   "devDependencies": {
-    "n8n": "2.49.2"
+    "n8n": "2.50.2"
   }
 }
