@@ -42,7 +42,7 @@
     "uuid": "^11.1.1"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.134.0",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@aws-sdk/client-s3": "^3.1164.0",
     "@nestjs/common": "^12.5.1",
     "@nestjs/core": "^12.5.1",
