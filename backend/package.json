@@ -33,6 +33,8 @@
     "bootstrap:tenant": "node dist/cli/bootstrap-tenant.js",
     "db:reset": "tsx scripts/db-reset.ts",
     "rules": "tsx scripts/rules.ts",
+    "pilot:rehearsal": "tsx scripts/pilot-rehearsal/load.ts",
+    "pilot:demo-register": "tsx scripts/pilot-rehearsal/demo-register.ts",
     "ai:eval": "nest build && node dist/dev/ai-eval.js",
     "backup": "tsx scripts/backup.ts",
     "restore:drill": "tsx scripts/restore-drill.ts",

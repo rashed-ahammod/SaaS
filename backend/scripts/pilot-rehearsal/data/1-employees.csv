@@ -1,0 +1,37 @@
+employee_code,full_name_en,gender,join_date,branch_code,department_code,designation_code,grade_code,line_manager_code,festival_group,status
+PPL-00001,Khaled Mahmud Chowdhury,male,2015-03-01,PP-DHK,PP-MGT,PP-MD,PP-G5,,eid,active
+PPL-00002,Shahana Parvin,female,2018-07-15,PP-DHK,PP-HR,PP-MGR,PP-G4,PPL-00001,eid,active
+PPL-00003,Rezwanul Haque,male,2017-01-10,PP-DHK,PP-ACC,PP-MGR,PP-G4,PPL-00001,eid,active
+PPL-00004,Imtiaz Ahmed Sumon,male,2019-02-01,PP-DHK,PP-SALES,PP-MGR,PP-G4,PPL-00001,eid,active
+PPL-00005,Farhana Yasmin,female,2020-05-03,PP-DHK,PP-OPS,PP-MGR,PP-G4,PPL-00001,eid,active
+PPL-00006,Arifur Rahman Shuvo,male,2021-08-01,PP-DHK,PP-IT,PP-MGR,PP-G4,PPL-00001,eid,active
+PPL-00007,Nazmul Hasan,male,2021-01-05,PP-DHK,PP-HR,PP-SEXE,PP-G3,PPL-00002,eid,active
+PPL-00008,Tahmina Akter,female,2023-04-02,PP-DHK,PP-HR,PP-EXE,PP-G2,PPL-00002,eid,active
+PPL-00009,Sabbir Hossain,male,2020-09-01,PP-DHK,PP-ACC,PP-SEXE,PP-G3,PPL-00003,eid,active
+PPL-00010,Mousumi Sarkar,female,2022-11-01,PP-DHK,PP-ACC,PP-EXE,PP-G2,PPL-00003,eid,active
+PPL-00011,Abu Taher Mollah,male,2024-02-11,PP-DHK,PP-ACC,PP-OFF,PP-G2,PPL-00003,eid,active
+PPL-00012,Raihan Kabir,male,2020-03-15,PP-DHK,PP-SALES,PP-SEXE,PP-G3,PPL-00004,eid,active
+PPL-00013,Jannatul Ferdous,female,2022-06-01,PP-DHK,PP-SALES,PP-EXE,PP-G2,PPL-00004,eid,active
+PPL-00014,Mehedi Hasan Rony,male,2023-01-15,PP-DHK,PP-SALES,PP-EXE,PP-G2,PPL-00004,eid,active
+PPL-00015,Sadia Islam,female,2024-07-01,PP-DHK,PP-SALES,PP-EXE,PP-G2,PPL-00004,eid,active
+PPL-00016,Tanvir Alam,male,2025-01-05,PP-DHK,PP-SALES,PP-OFF,PP-G2,PPL-00004,eid,active
+PPL-00017,Mizanur Rahman,male,2019-10-01,PP-CTG,PP-SALES,PP-SEXE,PP-G3,PPL-00004,eid,active
+PPL-00018,Rubina Khatun,female,2023-03-01,PP-CTG,PP-SALES,PP-EXE,PP-G2,PPL-00017,eid,active
+PPL-00019,Shafiqul Islam,male,2024-09-15,PP-CTG,PP-SALES,PP-OFF,PP-G2,PPL-00017,eid,active
+PPL-00020,Kamrul Hasan,male,2018-12-01,PP-CTG,PP-OPS,PP-SEXE,PP-G3,PPL-00005,eid,active
+PPL-00021,Nasima Begum,female,2022-02-14,PP-CTG,PP-OPS,PP-EXE,PP-G2,PPL-00020,eid,active
+PPL-00022,Jahidul Islam,male,2025-03-01,PP-CTG,PP-OPS,PP-OFF,PP-G2,PPL-00020,eid,active
+PPL-00023,Ashraful Alam,male,2019-06-01,PP-DHK,PP-OPS,PP-SEXE,PP-G3,PPL-00005,eid,active
+PPL-00024,Rumana Afroz,female,2023-08-01,PP-DHK,PP-OPS,PP-EXE,PP-G2,PPL-00023,eid,active
+PPL-00025,Habibur Rahman,male,2024-11-01,PP-DHK,PP-OPS,PP-OFF,PP-G2,PPL-00023,eid,active
+PPL-00026,Ziaul Hoque,male,2022-01-02,PP-DHK,PP-IT,PP-SEXE,PP-G3,PPL-00006,eid,active
+PPL-00027,Nusrat Jahan Mim,female,2024-04-01,PP-DHK,PP-IT,PP-EXE,PP-G2,PPL-00006,eid,active
+PPL-00028,Fahim Shahriar,male,2025-06-01,PP-DHK,PP-IT,PP-OFF,PP-G2,PPL-00006,eid,active
+PPL-00029,Abdul Malek,male,2016-05-01,PP-DHK,PP-OPS,PP-DRV,PP-G1,PPL-00023,eid,active
+PPL-00030,Monir Hossain,male,2021-03-01,PP-DHK,PP-OPS,PP-DRV,PP-G1,PPL-00023,eid,active
+PPL-00031,Shirin Akter,female,2020-01-01,PP-DHK,PP-HR,PP-AST,PP-G1,PPL-00007,eid,active
+PPL-00032,Rafiqul Islam,male,2022-10-01,PP-DHK,PP-HR,PP-AST,PP-G1,PPL-00007,eid,active
+PPL-00033,Sumon Mia,male,2023-05-01,PP-CTG,PP-OPS,PP-AST,PP-G1,PPL-00020,eid,active
+PPL-00034,Laboni Das,female,2024-01-10,PP-CTG,PP-OPS,PP-AST,PP-G1,PPL-00020,eid,active
+PPL-00035,Anwar Hossain,male,2025-09-01,PP-DHK,PP-ACC,PP-OFF,PP-G2,PPL-00003,eid,active
+PPL-00036,Selina Rahman,female,2025-08-17,PP-DHK,PP-SALES,PP-OFF,PP-G2,PPL-00004,eid,active
