@@ -1,0 +1,202 @@
+{
+ "org": {
+  "company": {
+   "legalName": "Padma Pilot Ltd",
+   "shortName": "Padma Pilot",
+   "employeeCodePrefix": "PPL",
+   "fiscalYearStart": "07-01"
+  },
+  "branches": [
+   {
+    "code": "PP-DHK",
+    "name": "Padma Pilot, Banani head office",
+    "weekendDays": [
+     "FRI",
+     "SAT"
+    ]
+   },
+   {
+    "code": "PP-CTG",
+    "name": "Padma Pilot, Agrabad office",
+    "weekendDays": [
+     "FRI",
+     "SAT"
+    ]
+   }
+  ],
+  "departments": [
+   {
+    "code": "PP-MGT",
+    "name": "Management"
+   },
+   {
+    "code": "PP-HR",
+    "name": "HR & Admin"
+   },
+   {
+    "code": "PP-ACC",
+    "name": "Accounts"
+   },
+   {
+    "code": "PP-SALES",
+    "name": "Sales"
+   },
+   {
+    "code": "PP-OPS",
+    "name": "Operations"
+   },
+   {
+    "code": "PP-IT",
+    "name": "IT"
+   }
+  ],
+  "designations": [
+   {
+    "code": "PP-MD",
+    "nameEn": "Managing Director"
+   },
+   {
+    "code": "PP-MGR",
+    "nameEn": "Manager"
+   },
+   {
+    "code": "PP-SEXE",
+    "nameEn": "Senior Executive"
+   },
+   {
+    "code": "PP-EXE",
+    "nameEn": "Executive"
+   },
+   {
+    "code": "PP-OFF",
+    "nameEn": "Officer"
+   },
+   {
+    "code": "PP-AST",
+    "nameEn": "Office Assistant"
+   },
+   {
+    "code": "PP-DRV",
+    "nameEn": "Driver"
+   }
+  ],
+  "grades": [
+   {
+    "code": "PP-G5",
+    "name": "Grade 5 (top management)",
+    "rank": 5,
+    "otEligible": false,
+    "salaryMin": "200000",
+    "salaryMax": "400000"
+   },
+   {
+    "code": "PP-G4",
+    "name": "Grade 4 (managers)",
+    "rank": 4,
+    "otEligible": false,
+    "salaryMin": "90000",
+    "salaryMax": "200000"
+   },
+   {
+    "code": "PP-G3",
+    "name": "Grade 3 (senior staff)",
+    "rank": 3,
+    "otEligible": false,
+    "salaryMin": "50000",
+    "salaryMax": "90000"
+   },
+   {
+    "code": "PP-G2",
+    "name": "Grade 2 (staff)",
+    "rank": 2,
+    "otEligible": true,
+    "salaryMin": "25000",
+    "salaryMax": "50000"
+   },
+   {
+    "code": "PP-G1",
+    "name": "Grade 1 (support)",
+    "rank": 1,
+    "otEligible": true,
+    "salaryMin": "12000",
+    "salaryMax": "25000"
+   }
+  ],
+  "shift": {
+   "code": "PP-DAY",
+   "name": "Office day 9:00-18:00",
+   "startTime": "09:00",
+   "endTime": "18:00",
+   "graceMinutes": 15,
+   "halfDayMinutes": 240,
+   "isDefault": true
+  },
+  "payrollSettings": {
+   "roundingIncrement": "0.01",
+   "unpaidDayBasis": "calendar",
+   "pfEmployeePercent": "10",
+   "pfEmployerPercent": "10"
+  },
+  "cutOverDate": "2026-10-01"
+ },
+ "attendance": {
+  "2026-10": {
+   "absent": {
+    "PPL-00014": [
+     "2026-10-14"
+    ],
+    "PPL-00025": [
+     "2026-10-07",
+     "2026-10-08"
+    ],
+    "PPL-00033": [
+     "2026-10-21"
+    ]
+   },
+   "missingOut": {
+    "PPL-00019": [
+     "2026-10-22"
+    ]
+   }
+  },
+  "2026-11": {
+   "absent": {
+    "PPL-00008": [
+     "2026-11-12"
+    ],
+    "PPL-00030": [
+     "2026-11-24"
+    ]
+   },
+   "missingOut": {}
+  }
+ },
+ "variables": {
+  "2026-10": {
+   "PPL-00012": "8000",
+   "PPL-00013": "5000",
+   "PPL-00017": "6500"
+  },
+  "2026-11": {
+   "PPL-00012": "7000",
+   "PPL-00018": "4000"
+  }
+ },
+ "events": {
+  "2026-10": [
+   {
+    "type": "note",
+    "text": "PPL-00036's increment letter (27,500 from 1 Oct) was missed in the salary import"
+   }
+  ],
+  "2026-11": [
+   {
+    "type": "salary",
+    "employee": "PPL-00027",
+    "effectiveFrom": "2026-11-16",
+    "gross": "50000",
+    "reason": "Promotion to Senior Executive grade pay, letter dated 10 Nov 2026"
+   }
+  ]
+ }
+}
