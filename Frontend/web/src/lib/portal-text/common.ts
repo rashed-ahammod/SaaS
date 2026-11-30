@@ -12,6 +12,8 @@ export const en = {
   "p.mfaNeeded":
     "Two-step verification is required for your role. Until you set it up, every screen here stays empty.",
   "p.mfaNeededAction": "Set up two-step verification",
+  "p.demoServer":
+    "Demo server: payroll uses statutory values nobody has verified yet, so its figures are for demonstration only and no salary payment files can be made here.",
   // navigation
   "p.nav.dashboard": "Dashboard",
   "p.nav.people": "People",
@@ -104,6 +106,8 @@ export const bn: Record<CommonKey, string> = {
   "p.mfaNeeded":
     "আপনার দায়িত্বের জন্য দুই ধাপের যাচাই বাধ্যতামূলক। সেটআপ না করা পর্যন্ত এখানকার প্রতিটি স্ক্রিন খালি দেখাবে।",
   "p.mfaNeededAction": "দুই ধাপের যাচাই চালু করুন",
+  "p.demoServer":
+    "ডেমো সার্ভার: বেতন হিসাবে এখনো যাচাই না করা আইনি মান ব্যবহৃত হয়, তাই এখানকার অঙ্ক শুধু দেখানোর জন্য এবং এখানে বেতন পরিশোধের ফাইল তৈরি করা যায় না।",
   "p.nav.dashboard": "ড্যাশবোর্ড",
   "p.nav.people": "জনবল",
   "p.nav.employees": "কর্মী",

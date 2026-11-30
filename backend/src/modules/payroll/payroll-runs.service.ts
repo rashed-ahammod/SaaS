@@ -15,6 +15,7 @@
  *               (WP6 acceptance: a past run reproduces identical lines)
  */
 import {
+  Inject,
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -22,6 +23,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
+import { APP_CONFIG, type AppConfig } from '../../config/config.js';
 import { AuditService } from '../../platform/audit/audit.service.js';
 import { Clock } from '../../platform/clock.js';
 import {
@@ -111,6 +113,7 @@ export class PayrollRunsService implements OnModuleInit {
     private readonly leave: LeaveLedgerService,
     private readonly approvals: ApprovalsService,
     private readonly handlers: ApprovalHandlers,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   onModuleInit() {
@@ -326,7 +329,14 @@ export class PayrollRunsService implements OnModuleInit {
       action: 'payroll_run.calculated',
       entity: 'payroll_run',
       entityId: run.id,
-      after: { headcount: paid.length, engineVersion: ENGINE_VERSION },
+      after: {
+        headcount: paid.length,
+        engineVersion: ENGINE_VERSION,
+        // a demo server's figures may rest on unverified rule values
+        ...(this.config.allowUnverifiedRules
+          ? { unverifiedRulesAllowed: true }
+          : {}),
+      },
     });
     return { ...(await this.getRun(run.id)), notEligible };
   }

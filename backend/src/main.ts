@@ -20,6 +20,10 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get<AppConfig>(APP_CONFIG);
   configureApp(app, { hsts: config.isProduction });
+  if (config.allowUnverifiedRules)
+    console.warn(
+      'DEMO SERVER: ALLOW_UNVERIFIED_RULES=true - payroll may use rule values nobody has verified, and salary payment files are refused. Never use this server to pay a real company.',
+    );
 
   // With RUN_MIGRATIONS_ON_BOOT the deploy migrates itself, before the port is
   // opened and before any job runs. A free Render service has no shell, so

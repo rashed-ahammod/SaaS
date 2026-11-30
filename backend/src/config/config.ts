@@ -117,6 +117,14 @@ const envSchema = z.object({
   // Prometheus scrapes GET /metrics with Authorization: Bearer <METRICS_TOKEN> (unset = route disabled)
   METRICS_TOKEN: z.string().optional(),
 
+  // A DEMO server only: let payroll use rule-pack values still marked "verify"
+  // (placeholders nobody has confirmed against the law). In production these are
+  // otherwise refused (RULE_NOT_VERIFIED). While on: every screen shows a demo
+  // banner, the API logs it at start, calculations record it, and salary
+  // payment files cannot be made, so no money moves on placeholder figures.
+  // Never on a server that pays a real company.
+  ALLOW_UNVERIFIED_RULES: z.enum(['true', 'false']).default('false'),
+
   // Run the scheduled jobs (src/jobs.ts) inside the API process instead of a
   // worker of its own. For a host whose free plan offers one web service only.
   // ONE API instance only: two would run every job twice.
@@ -260,6 +268,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     monitoring: {
       metricsToken: e.METRICS_TOKEN || undefined,
     },
+    /**
+     * Demo server: unverified rule values may be used (ALLOW_UNVERIFIED_RULES).
+     * Outside production they are allowed anyway; this flag is what matters there.
+     */
+    allowUnverifiedRules: e.ALLOW_UNVERIFIED_RULES === 'true',
     /** Scheduled jobs run in this process, with no worker of its own. */
     runJobsInApi: e.RUN_JOBS_IN_API === 'true',
     /** Apply pending migrations at start, before the port is opened. */
