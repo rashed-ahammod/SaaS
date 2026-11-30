@@ -16,6 +16,7 @@
  *                            and a second approval (Admin); its payments are freed.
  */
 import {
+  Inject,
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -23,6 +24,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
+import { APP_CONFIG, type AppConfig } from '../../config/config.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { AuditService } from '../../platform/audit/audit.service.js';
 import { Clock } from '../../platform/clock.js';
@@ -77,6 +79,7 @@ export class DisbursementService implements OnModuleInit {
     private readonly bank: BankAccountsService,
     private readonly approvals: ApprovalsService,
     private readonly handlers: ApprovalHandlers,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   private readonly settledListeners: Array<
@@ -294,6 +297,9 @@ export class DisbursementService implements OnModuleInit {
     // find run, check access and state
     const run = await this.runs.findRunById(runId);
     this.access.assert('payroll.disburse', { companyId: run.company_id });
+    // a demo server pays nobody: its figures rest on unverified rule values
+    if (this.config.allowUnverifiedRules)
+      throw new ConflictException(MSG.DEMO_NO_PAYMENT_FILES);
     if (run.state !== 'approved')
       throw new ConflictException(MSG.PAYROLL_NOT_APPROVED);
     const adapter = adapterFor(dto.channel, dto.adapter);

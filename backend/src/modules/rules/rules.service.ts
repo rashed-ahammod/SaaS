@@ -10,7 +10,9 @@
  *
  * Safety rule (WP3 acceptance): a value still marked "verify" is refused in
  * production (422 RULE_NOT_VERIFIED, naming the rule). Development and tests may
- * use it, so work can continue while the compliance owner checks the law.
+ * use it, so work can continue while the compliance owner checks the law, and so
+ * may a demo server started with ALLOW_UNVERIFIED_RULES=true (which then cannot
+ * make salary payment files: DisbursementService.generateFile).
  */
 import {
   BadRequestException,
@@ -85,8 +87,12 @@ export class RulesService {
         details: { key, date: onDate, pack: pack.label },
       });
 
-    // unverified values never reach live calculations
-    if (row.status !== 'verified' && this.config.isProduction) {
+    // unverified values never reach live calculations (a demo server may allow them)
+    if (
+      row.status !== 'verified' &&
+      this.config.isProduction &&
+      !this.config.allowUnverifiedRules
+    ) {
       this.logger.error(
         `Refused unverified rule ${key} (${pack.label}) for ${onDate}`,
       );

@@ -80,6 +80,7 @@ export const MSG = {
   RULE_PACK_NOT_ACCEPTED: 'RULE_PACK_NOT_ACCEPTED',
   RULE_NOT_FOUND: 'RULE_NOT_FOUND',
   RULE_NOT_VERIFIED: 'RULE_NOT_VERIFIED',
+  DEMO_NO_PAYMENT_FILES: 'DEMO_NO_PAYMENT_FILES',
   // attendance and service keys
   SERVICE_KEY_INVALID: 'SERVICE_KEY_INVALID',
   SHIFT_NOT_FOUND: 'SHIFT_NOT_FOUND',
@@ -703,6 +704,8 @@ const en: Record<MessageKey, string> = {
   RULE_NOT_FOUND: 'The rule pack has no value for this rule on this date.',
   RULE_NOT_VERIFIED:
     'This statutory value has not been verified by the compliance owner yet, so it cannot be used.',
+  DEMO_NO_PAYMENT_FILES:
+    'This is a demo server: payroll uses unverified statutory values, so salary payment files cannot be made here.',
   AUTH_MFA_REQUIRED:
     'Your role requires two-factor authentication. Set it up and sign in again.',
   AUTH_STEP_UP_INVALID:
@@ -1167,6 +1170,8 @@ const bn: Record<MessageKey, string> = {
   RULE_NOT_FOUND: 'এই তারিখে এই নিয়মের কোনো মান নিয়ম প্যাকে নেই।',
   RULE_NOT_VERIFIED:
     'এই আইনি মানটি এখনো কমপ্লায়েন্স দায়িত্বপ্রাপ্ত ব্যক্তি যাচাই করেননি, তাই ব্যবহার করা যাবে না।',
+  DEMO_NO_PAYMENT_FILES:
+    'এটি একটি ডেমো সার্ভার: বেতন হিসাবে যাচাই না করা আইনি মান ব্যবহৃত হয়, তাই এখানে বেতন পরিশোধের ফাইল তৈরি করা যাবে না।',
   AUTH_MFA_REQUIRED:
     'আপনার ভূমিকার জন্য টু-ফ্যাক্টর যাচাইকরণ বাধ্যতামূলক। এটি চালু করে আবার সাইন ইন করুন।',
   AUTH_STEP_UP_INVALID: 'এই কাজের যাচাইকরণ কোডটি ভুল অথবা আগে ব্যবহৃত।',

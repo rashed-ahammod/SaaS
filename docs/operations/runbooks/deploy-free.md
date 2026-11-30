@@ -209,6 +209,22 @@ migration fails the process exits rather than serving against a half-migrated
 database -- which is what you want, because Render keeps the previous instance
 up until the new one is healthy.
 
+**3.7 A demo server only: let payroll calculate.** Every statutory value in the
+rule pack is still marked "verify", and production refuses those, so Calculate
+stops with *"This statutory value has not been verified ..."* (that is the guard
+in [rule-values-and-vat.md](rule-values-and-vat.md) working). On a server that
+only demonstrates the product, set
+
+```
+ALLOW_UNVERIFIED_RULES=true
+```
+
+Payroll then calculates with the placeholder values. In exchange, every screen
+shows a demo banner, the API logs a warning at start, each calculation records
+`unverifiedRulesAllowed` in the audit log, and **salary payment files are
+refused** (`DEMO_NO_PAYMENT_FILES`), so nothing can be paid from those figures.
+A server that pays a real company never has this set: verify the values instead.
+
 ## Phase 4: Vercel (the employee app)
 
 **4.1 Import** the repository on vercel.com. The one setting that matters:
@@ -339,6 +355,7 @@ Then upload a document, and confirm the file appears in the Supabase bucket.
 | Everything times out, dashboard says paused | Supabase paused the project. Restore it, then fix the pinger |
 | Render event: *Instance failed … Exited with status 1* | the process died. `main.ts` prints the stack for an unhandled rejection, an uncaught exception or a failed start, so the Logs tab at that minute names the cause. A clean stop logs `SIGTERM received, shutting down.` instead |
 | `Refusing to start in production: …` | read the list it prints: that is `config.ts` naming the exact variable |
+| Calculate says *"statutory value has not been verified"* | the production guard on rule values. A real pilot: verify the values (rule-values-and-vat.md). A demo server: `ALLOW_UNVERIFIED_RULES=true` (3.7) |
 | `/health/ready` says migrations missing | you deployed before running `npm run db:migrate`. Set `RUN_MIGRATIONS_ON_BOOT=true` on Render and the deploy applies them itself (3.6) |
 | 500 on a page showing an NID, TIN or bank account | the rows were sealed with a different `FIELD_ENCRYPTION_KEY`. See 6.8 |
 | 500 on an upload | `S3_*` wrong, or the bucket is not called `erp-files` |

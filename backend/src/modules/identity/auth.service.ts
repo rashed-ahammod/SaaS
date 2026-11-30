@@ -288,6 +288,8 @@ export class AuthService {
       lastLoginAt: user.last_login_at,
       roles: access.roleLabels,
       permissions: access.permissionKeys(),
+      /** Demo server (ALLOW_UNVERIFIED_RULES): the portal shows a banner. */
+      demoServer: this.config.allowUnverifiedRules,
     };
   }
 

@@ -11,6 +11,8 @@ export interface Me {
   roles: string[]; // e.g. ["employee:own", "dept_head:department"]
   /** Permission keys held in at least one scope (which screens to show; the API checks every request). */
   permissions: string[];
+  /** A demo server (ALLOW_UNVERIFIED_RULES): figures rest on unverified rule values, no payment files. */
+  demoServer?: boolean;
 }
 
 export interface Profile {

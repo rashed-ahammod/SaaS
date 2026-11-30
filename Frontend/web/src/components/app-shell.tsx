@@ -37,7 +37,7 @@ export function useOnline(): boolean {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t, lang } = useI18n();
-  const { isApprover } = useSession();
+  const { isApprover, me } = useSession();
   const online = useOnline();
   const pathname = usePathname();
   const [waiting, setWaiting] = useState(0);
@@ -82,6 +82,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!online && (
         <div className="sticky top-0 z-20 bg-amber-500 px-4 py-2 text-center text-sm font-medium text-white">
           {t("app.offline")}
+        </div>
+      )}
+      {me.demoServer && (
+        <div className="bg-amber-100 px-4 py-2 text-center text-xs font-medium text-amber-900">
+          {t("p.demoServer")}
         </div>
       )}
       <Link

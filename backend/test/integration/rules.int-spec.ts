@@ -236,6 +236,27 @@ describe('acceptance: an unverified value blocks production use', () => {
     ]);
   });
 
+  it('a demo server (ALLOW_UNVERIFIED_RULES) may use an unverified value in production', async () => {
+    const t = await createTenant(db, 'rules-demo');
+    const { packId } = await publishRulePack(owner.kysely, testPack(), 'test');
+    const tAdmin = await apiFor(app, t);
+    await tAdmin
+      .post(`/rule-packs/${packId}/accept`, { effectiveFrom: '2026-01-01' })
+      .expect(201);
+
+    const demo = new RulesService(
+      db,
+      new AuditService(db),
+      new AccessService(db),
+      { ...config, isProduction: true, allowUnverifiedRules: true },
+    );
+    const rule = await db.withTenant(
+      { tenantId: t.id, access: AccessGrants.system() },
+      () => demo.get('leave.maternity.days', businessDate('2026-10-01')),
+    );
+    expect(rule.status).toBe('verify');
+  });
+
   it('development and tests may use unverified values', async () => {
     const res = await admin
       .get('/rules/overtime.rate_multiplier?date=2026-06-01')

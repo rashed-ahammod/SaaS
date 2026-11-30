@@ -259,6 +259,11 @@ export function PortalShell({ children }: { children: ReactNode }) {
               </Alert>
             </div>
           ) : null}
+          {me.demoServer ? (
+            <div className="mb-4">
+              <Alert kind="warning">{t("p.demoServer")}</Alert>
+            </div>
+          ) : null}
           {company || !companies.length ? (
             <>
               <Breadcrumbs />
