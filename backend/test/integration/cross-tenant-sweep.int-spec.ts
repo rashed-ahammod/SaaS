@@ -14,6 +14,7 @@ import type { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { AccessGrants } from '../../src/modules/identity/access/access-grants.js';
+import { ManualClock } from '../../src/platform/clock.js';
 import type { Database } from '../../src/platform/db/schema.js';
 import { apiFor, startApp } from './api-client.js';
 import { createBdCompany, type BdCompany } from './bd-company.js';
@@ -21,6 +22,12 @@ import { appDb, createTenant } from './helpers.js';
 import { allRoutes } from './routes.js';
 
 const db = appDb();
+// Pinned, like every other suite that writes dated records: this one fills a
+// company with October and November 2026 data, so its "now" must sit in that
+// window too. Running on the real clock made the suite fail on dates alone,
+// twice: once when hard-coded dates fell into the past, and again when a date
+// computed as an offset from today landed on the Friday-Saturday weekend.
+const clock = new ManualClock(new Date('2026-11-02T10:00:00+06:00'));
 let app: INestApplication;
 let a: BdCompany;
 let attacker: { token: string };
@@ -240,7 +247,7 @@ const TABLES: Array<keyof Database> = [
 ];
 
 beforeAll(async () => {
-  app = await startApp();
+  app = await startApp({ clock });
   a = await createBdCompany(app, db);
   const c = `/companies/${a.companyId}`;
   companyName = (await a.owner.get(c).expect(200)).body.legalName;
@@ -275,27 +282,14 @@ beforeAll(async () => {
     .expect(201);
   const types = (await a.hr.api.get(`${c}/leave-types`).expect(200)).body;
   const cl = types.find((t: { code: string }) => t.code === 'CL').id;
-  // Dated from the real clock: this suite runs without a ManualClock, and a leave
-  // request in the past is refused (it failed the day the hard-coded dates became
-  // yesterday). A fixed offset is not enough either: the weekend here is Friday and
-  // Saturday, and a weekend at the edge of the range counts no days, so "14 days from
-  // now" silently became a zero-day request (LEAVE_NO_DAYS) whenever it landed on a
-  // Friday. Take the first Sunday at least 14 days out instead and ask for Sunday to
-  // Monday, which are working days in every week of the year.
-  const nextSundayAtLeast = (n: number) => {
-    const ms = Date.now() + n * 86_400_000 + 6 * 3_600_000;
-    const d = new Date(ms);
-    d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7));
-    return d;
-  };
-  const asDate = (d: Date) => d.toISOString().slice(0, 10);
-  const sunday = nextSundayAtLeast(14);
-  const monday = new Date(sunday.getTime() + 86_400_000);
+  // Ahead of the pinned clock (2 November) and on a Sunday and Monday, which are
+  // working days: the weekend here is Friday and Saturday, and a weekend at the edge
+  // of a range counts no days, which would make this a zero-day request.
   await a.rafi.api
     .post(`/employees/${a.rafi.employeeId}/leave-requests`, {
       leaveTypeId: cl,
-      fromDate: asDate(sunday),
-      toDate: asDate(monday),
+      fromDate: '2026-11-15',
+      toDate: '2026-11-16',
       reason: 'Family wedding in Cumilla',
     })
     .expect(201);
