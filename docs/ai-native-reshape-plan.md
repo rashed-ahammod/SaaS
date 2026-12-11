@@ -9,6 +9,7 @@
 > The agents do the work. The existing rules, permissions and audit log make sure they cannot do harm.
 > The owner approves.
 
+
 Today the product is an ERP with a few AI features beside it. After the reshape, **AI is the main
 way people use it**, and the ERP is the engine underneath:
 
