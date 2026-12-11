@@ -41,7 +41,10 @@
     "rotate-key": "tsx scripts/rotate-key.ts"
   },
   "overrides": {
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "cross-spawn@7": "^7.1.1",
+    "minimatch@11": "^11.0.8",
+    "unzipper": "^0.12.4"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.134.0",
