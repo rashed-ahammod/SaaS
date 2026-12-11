@@ -275,17 +275,27 @@ beforeAll(async () => {
     .expect(201);
   const types = (await a.hr.api.get(`${c}/leave-types`).expect(200)).body;
   const cl = types.find((t: { code: string }) => t.code === 'CL').id;
-  // dated from the real clock: this suite runs without a ManualClock, and a leave request
-  // in the past is refused (it failed the day the hard-coded dates became yesterday)
-  const inDays = (n: number) => {
-    const d = new Date(Date.now() + n * 86_400_000 + 6 * 3_600_000);
-    return d.toISOString().slice(0, 10);
+  // Dated from the real clock: this suite runs without a ManualClock, and a leave
+  // request in the past is refused (it failed the day the hard-coded dates became
+  // yesterday). A fixed offset is not enough either: the weekend here is Friday and
+  // Saturday, and a weekend at the edge of the range counts no days, so "14 days from
+  // now" silently became a zero-day request (LEAVE_NO_DAYS) whenever it landed on a
+  // Friday. Take the first Sunday at least 14 days out instead and ask for Sunday to
+  // Monday, which are working days in every week of the year.
+  const nextSundayAtLeast = (n: number) => {
+    const ms = Date.now() + n * 86_400_000 + 6 * 3_600_000;
+    const d = new Date(ms);
+    d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7));
+    return d;
   };
+  const asDate = (d: Date) => d.toISOString().slice(0, 10);
+  const sunday = nextSundayAtLeast(14);
+  const monday = new Date(sunday.getTime() + 86_400_000);
   await a.rafi.api
     .post(`/employees/${a.rafi.employeeId}/leave-requests`, {
       leaveTypeId: cl,
-      fromDate: inDays(14),
-      toDate: inDays(15),
+      fromDate: asDate(sunday),
+      toDate: asDate(monday),
       reason: 'Family wedding in Cumilla',
     })
     .expect(201);
