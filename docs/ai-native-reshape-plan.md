@@ -227,6 +227,65 @@ true except the contextual preamble — delete that one sentence and the paragra
 A judge reading the repo will check, and five marks for an honest paragraph is the easiest five
 on the form.
 
-Full detail of the retrieval work, including what is already built and what was considered and
-dropped, is in `docs/rag-build-plan.md`. This plan holds the schedule; that one holds the
-reasoning.
+Section 8 holds the detail behind the two retrieval tasks: what retrieval does today, which
+of these claims are not yet in the tree, and what was considered and turned down.
+
+## 8. Retrieval: the detail behind W0 and W1
+
+### What retrieval does today
+
+A careful **keyword RAG with agentic retrieval**. No embeddings anywhere.
+
+| Piece | Where | Notes |
+|---|---|---|
+| Tenant-scoped policy store | `backend/db/migrations/0016_ai.sql:76-105` | `ai_policy_documents`, `ai_policy_chunks`, both through `app_secure_tenant_table`, so RLS limits retrieval to the tenant |
+| Heading-aware chunking | `modules/ai/policies/chunking.ts` | `#{1,3}` headings start a section, long sections split at paragraph breaks, `MAX_CHARS = 1200`, heading kept on every chunk for citation |
+| Bilingual index | `0016_ai.sql:99-104` | generated `tsvector`: `to_tsvector('simple', …) || to_tsvector('english', …)`, GIN index. Bangla matches as written, English is stemmed |
+| Search | `policies/policy-documents.service.ts` → `search()` | stop-worded terms OR'd, `ts_rank_cd` ranking, `limit = 4`, active documents only |
+| Tokenizer / stop words | `policies/text.ts` | strips everything but `[a-z0-9]` and Bangla `U+0980-U+09FF` + joiners, so no search syntax can reach the query |
+| Agentic retrieval | `assistant/assistant-tools.service.ts:36,83` | `search_policy` is a **tool**, not a fixed pre-prompt step |
+| Grounding rules | `assistant/prompts.ts:21,24` | answer only from excerpts, cite document + section, never fill gaps from general knowledge or BD law; excerpts declared data, not instructions |
+| Generation | `config/config.ts:109` | `AI_MODEL` default `claude-opus-5-5`; system prompt prompt-cached at `gateway/anthropic.provider.ts:47` |
+| Eval gate | `modules/ai/eval/` + `ai_release_gates` | must / may / must-not facts per case, Bangla digits normalised. `npm run ai:eval` opens or closes the gate |
+
+**The real weakness.** Postgres has **no Bangla stemmer**. The `simple` config is exact-form
+matching, so `ছুটি` does not find `ছুটির`, and no paraphrase in either language retrieves
+anything. English gets stemming only. That is the gap W0 closes; the marks are a side effect.
+
+### Claims in the current submission text that are not in the tree
+
+A judge reading the repo will check these. W0 and W1 make all but the first true.
+
+| Claim | Status |
+|---|---|
+| Contextual preamble per chunk, Claude-generated at ingest, document prompt-cached | **Not built, and out of scope** — delete the sentence. `create()` chunks and inserts, with no model call at ingest. The existing `cache_control` is on the system prompt at query time, a different thing |
+| `gemini-embedding-001` behind a provider interface with a deterministic fake | **Not built.** No embedding code in `backend/src`. The pattern exists for the chat gateway (`gateway/fake.provider.ts`), not for embeddings. **W0 builds it** |
+| pgvector HNSW (cosine) on Supabase | **Not built.** No extension, no column. **W0 builds it** |
+| Hybrid full-text + vector fused by Reciprocal Rank Fusion | **Half.** `ts_rank_cd` and top-4 are real; no vector arm, so no fusion. **W0 builds it** |
+| Chunks wrapped in `<document>` tags | **Inaccurate.** Excerpts return as bare JSON. The data-not-instructions boundary is real, the tag is not; the header comment in `policy-documents.service.ts` already claims it. **W1 fixes it in ten minutes** |
+
+### Considered and turned down
+
+- **Contextual RAG** — a real accuracy lift, but the only retrieval step with a recurring token
+  cost, worth about a day, and it earns nothing once four boxes are ticked. Revisit after the
+  submission.
+- **Query Rewriting / HyDE** — worth doing while retrieval was keyword-only, but
+  `gemini-embedding-001` is multilingual, so a Bangla question already embeds near English
+  content and W0 closes most of that gap by itself.
+- **Rerankers** — Cohere and BGE are out on budget and hosting; an LLM reranker would be a fifth
+  technique for no gain.
+- **Graph RAG, Knowledge Graph, Late Chunking, CRAG** — HR policy documents are short, flat and
+  already heading-structured. No graph to traverse, and Late Chunking is actively incompatible
+  with heading-aware chunking.
+
+### Rules for the retrieval code
+
+- **Zero budget.** Free tiers only. `gemini-embedding-001`'s free tier is the plan.
+- **Offline tests.** The embedding provider needs a deterministic fake (hash the text into a
+  fixed vector), like `gateway/fake.provider.ts`. Tests never make a network call.
+- **RLS is the isolation.** The vector arm runs through the same tenant-scoped path; a raw
+  similarity query that bypasses `app_secure_tenant_table` would cross tenants.
+- **Run vitest from PowerShell** at `E:\SaaS`, not Git Bash — path casing makes edited files
+  fail for no reason otherwise.
+- **The eval gate is the proof.** Every retrieval change is measured by `npm run ai:eval`, not
+  by eyeballing one answer.
