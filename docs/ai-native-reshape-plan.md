@@ -15,7 +15,7 @@ way people use it**, and the ERP is the engine underneath:
 
 | Layer | Role in the reshaped product | Already in the code |
 |---|---|---|
-| **Access** | Typed chat is the front door | AI gateway, assistant (read-only today) |
+| **Access** | Typed chat is the front door, answering from the tenant's own policy documents | AI gateway, assistant (read-only today), policy retrieval |
 | **Records** | One trusted record of staff, pay and books | Employees, ledger, append-only audit log, data import |
 | **Rules** | Labour and tax law as versioned, shared rule packs | `backend/rule-packs`, `modules/rules` |
 | **Rails** | Money moves: payroll, bKash/bank files, tax deposits | Payroll engine, disbursement, payables, VAT |
@@ -52,6 +52,8 @@ server. If a workstream runs late, cut from the bottom of section 4, never skip 
 | AI in every plan, not only `intelligent`: give `core` and `business` a quota, drop the plan check from availability | `backend/src/modules/ai/gateway/ai-gateway.service.ts` (`TIER_QUOTA`, `availability`) | A `core` tenant sees the assistant; quota still enforced |
 | Deploy with `ALLOW_UNVERIFIED_RULES=true` | `infra/render.yaml`, `docs/operations/runbooks/deploy-free.md` | Public URL; payroll calculates on the demo company |
 | Per-tenant module switch: a tenant setting listing enabled modules; portal and app menus show only those | tenant settings + `Frontend/web/src/components/portal/portal-shell.tsx`, `app-shell.tsx` | Hidden modules vanish from menus (APIs unchanged) |
+| **Hybrid retrieval (RAG step 1):** `CREATE EXTENSION vector`, `embedding vector(768)` on `ai_policy_chunks`, HNSW cosine index; new `modules/ai/embeddings/` (provider interface, `gemini.provider.ts`, deterministic `fake.provider.ts`); embed at ingest; `search()` runs keyword and vector arms in parallel and fuses with RRF (k = 60), top 4 of ~20 per arm; backfill script | `backend/db/migrations/`, `backend/src/modules/ai/embeddings/`, `policies/policy-documents.service.ts` | A Bangla paraphrase that returns nothing today returns the right section, and the eval gate passes offline with the fake provider |
+| **Ingest keeps working with AI off (rule 4):** if the embedding provider fails, store the chunk with a null embedding and fall back to keyword-only; backfill later | `policies/policy-documents.service.ts` | Uploading a policy document succeeds with the provider switched off |
 
 **Modules shown:** People, Attendance, Leave, Approvals, Payroll, Finance (books, payables, VAT:
 the money rails). **Hidden:** CRM and Sales, Support, Hiring, Performance, Commissions, Gate screens.
@@ -69,6 +71,16 @@ The assistant stops being read-only and becomes the home screen.
   - `list_my_pending_approvals` (managers) → items with their brief from W4.
 - Response gains a `proposal` field: `{ kind, payload, summary }`. Prompt updated: prepare when
   asked to do something; never claim it was done.
+- **Self-RAG (RAG step 2):** after retrieval the model judges whether the excerpts actually cover
+  the question, then either searches again with different words or says plainly it is not in the
+  company's policies. Prompt work plus a little loop logic, in the same files this workstream
+  already touches.
+- **Raise `MAX_TURNS`** (`gateway/ai-gateway.service.ts:53`) from 4. The new prepare tools plus a
+  self-RAG reflection round no longer fit in four turns: search -> reflect -> search again ->
+  prepare -> answer. Six is the starting point; the eval set decides.
+- **Wrap excerpts in `<document>` tags** in the `search_policy` tool result instead of returning
+  bare JSON, and correct the stale header comment in `policies/policy-documents.service.ts` that
+  already claims this. Ten minutes, and it makes the architecture description true.
 - Prompt version bump; new test set `test/ai-eval/front-door.yaml`: English requests,
   dates like "this Thursday" or "next Sunday", ambiguous requests that must ask back, requests
   outside permission that must refuse.
@@ -161,7 +173,9 @@ contradicts the facts it was given.
 3. What-if impact in W2 (fall back to "affected employees")
 4. Onboarding sign-up page (create the demo company by script, keep the Excel mapping)
 
-Never cut: the confirm-before-save rule, the test sets, the AI-off fallback.
+Never cut: the confirm-before-save rule, the test sets, the AI-off fallback, **or the two RAG
+tasks in W0 and W1** — they carry 17 of the submission's marks (section 7) for about three days
+of work, which is the best return on the board.
 
 ## 5. Decisions needed before day 1
 
@@ -180,3 +194,39 @@ Never cut: the confirm-before-save rule, the test sets, the AI-off fallback.
 | Model gives wrong dates or amounts | Numbers come from code; proposal is always reviewed; test sets cover date phrases |
 | Live AI slow or down | AI-off fallback; 25 s timeout already configured (`AI_TIMEOUT_MS`) |
 | Scope creep | Section 4 cut list; no new modules |
+| Embedding provider has no free quota left | `gemini-embedding-001` free tier is the plan; the deterministic fake keeps tests and local work running, and keyword-only retrieval still answers |
+| Retrieval changes break answers that work today | The eval gate (`npm run ai:eval`) runs before and after; hybrid only adds a second arm, it never removes the keyword one |
+
+## 7. Submission scoring: the RAG section
+
+The retrieval part of the entry form is worth **17 marks**: twelve for techniques (+3 each,
+**capped at four ticks** — a fifth earns nothing) and five for the architecture description.
+The work in W0 and W1 above takes all seventeen.
+
+**Tick exactly these four:**
+
+> **Vector Database · Hybrid Search (Keyword + Vector) · Agentic RAG / Multi-step Retrieval · Self-RAG**
+
+All four are true once W0 and W1 ship. Agentic RAG is already true today — `search_policy` is a
+tool rather than a fixed pre-prompt step, and the gateway loop allows several searches per
+answer — so it costs nothing.
+
+Two other boxes also become true (Naive RAG, Variable / Semantic Chunking: the chunking is
+genuinely variable and heading-aware, not fixed-size) but the cap is already reached, so they
+are spares. If the form has to go in before W0 lands, the honest ticks at that moment are
+**Agentic RAG** and **Variable / Semantic Chunking**; Self-RAG must not be ticked until W1 ships.
+
+**Contextual RAG is deliberately not in scope.** The Anthropic-style per-chunk preamble is a real
+accuracy lift, but it is the only retrieval step with a recurring token cost, it adds a day, and
+it earns no marks once four boxes are ticked. If the architecture description still claims it,
+that sentence comes out.
+
+**The architecture description must be rewritten to match.** The current draft claims embeddings,
+pgvector, RRF and `<document>` tags that are not in the tree yet. After W0 and W1 all of that is
+true except the contextual preamble — delete that one sentence and the paragraph is accurate.
+A judge reading the repo will check, and five marks for an honest paragraph is the easiest five
+on the form.
+
+Full detail of the retrieval work, including what is already built and what was considered and
+dropped, is in `docs/rag-build-plan.md`. This plan holds the schedule; that one holds the
+reasoning.

@@ -6,6 +6,13 @@ touches and what proves it done.
 
 Checked against the tree at commit `c890412` (2026-12-14).
 
+> **Where this work is scheduled.** The retrieval work is not a separate project: it lives inside
+> `docs/ai-native-reshape-plan.md`, as tasks in **W0** (hybrid retrieval, AI-off ingest fallback)
+> and **W1** (self-RAG, the `MAX_TURNS` raise, `<document>` tags). That plan holds the schedule
+> and the marks; this one holds the reasoning and the detail. Scope is **two** build steps, not
+> four techniques' worth of work — Agentic RAG is already built, and Contextual RAG is out of
+> scope. Sections 3 and 4 below are kept in step with it.
+
 ---
 
 ## 1. What is actually built
@@ -51,16 +58,20 @@ only **Agentic RAG** is true today.
 
 ## 3. The four techniques being integrated
 
-The scope is fixed at **four**: Hybrid Search, Contextual RAG, Agentic RAG and Self-RAG.
-One of them is already built, so there are three pieces of work.
+The scope is fixed at **four techniques**: Hybrid Search, Vector Database, Agentic RAG and
+Self-RAG. Agentic RAG is already built and Vector Database comes with Step 1, so there are
+**two pieces of work** — roughly three days, scheduled in W0 and W1 of the reshape plan.
 
-Why these four. They are the least redundant set — a Vector Database is implied by Hybrid
-Search and plain "chunk + embed + retrieve" is implied by all of it, so claiming those
-separately says less about the system. Together these four cover the whole pipeline: how
-chunks are prepared, how they are found, how the model decides to look again, and how it
-checks what came back.
+Why these four. The form caps techniques at four ticks, so the question is which four are
+true for the least work. Step 1 alone makes two of them true (Vector Database and Hybrid
+Search), Agentic RAG is already true, and Self-RAG is half a day of prompt and loop work in
+files W1 is editing anyway. Three days, four ticks, full marks.
 
-Query Rewriting / HyDE was considered and dropped. It was worth doing while retrieval was
+**Contextual RAG was dropped** after being in an earlier version of this plan. It is a real
+accuracy lift, but it is the only retrieval step with a recurring token cost, it adds a day,
+and with four boxes already ticked it earns nothing. Reconsider it after the submission.
+
+**Query Rewriting / HyDE was dropped** too. It was worth doing while retrieval was
 keyword-only, but `gemini-embedding-001` is multilingual: a Bangla question already embeds
 near English content, so the cross-language gap HyDE was there to close is mostly closed by
 Step 1 itself.
@@ -84,72 +95,75 @@ Fixes the Bangla morphology gap. Brings pgvector in as infrastructure.
 **Done when:** a Bangla paraphrase that returns nothing today returns the right section, and
 the eval gate still passes with the fake provider offline.
 
-### Step 2 — Contextual RAG (Anthropic-style preamble per chunk)
+### Step 1 extras (same workstream, don't forget)
 
-Claude writes a one- or two-sentence situating preamble for each chunk at ingest — what
-document and section it came from, what it is about — with the full document prompt-cached so
-it is billed roughly once per document rather than once per chunk.
+- **AI-off fallback (reshape rule 4):** if the embedding provider fails at ingest, store the
+  chunk with a null embedding and answer keyword-only; backfill later. Uploading a policy
+  document must not need a live provider.
+- **Tenant isolation:** the vector arm must run through the same RLS-scoped path. A raw
+  similarity query that bypasses `app_secure_tenant_table` would cross tenants.
 
-- Extend `create()`: after `chunkPolicy()`, one gateway call per document with the body
-  cached, returning a preamble per chunk.
-- Store the preamble on `ai_policy_chunks` and include it in **both** the embedding input and
-  the generated `tsvector`, so it helps both retrieval arms.
-- Keep it behind the same fake-provider discipline; the deterministic fake returns a fixed
-  preamble offline.
-- This is the only step with a recurring token cost. Ingest volume is low — tenants upload
-  policy documents rarely, not per request — so the cost stays small, but it is real.
-
-**Done when:** preambles are stored, feed both arms, and the eval gate passes.
-
-### Step 3 — Agentic RAG  *(already built; nothing to do)*
-
-`search_policy` is exposed as a tool rather than a fixed pre-prompt step, the gateway loop
-allows `MAX_TURNS = 4`, and the prompt instructs the model to search again with other words
-when the first excerpts fall short. Verify it still holds after Steps 1 and 2 change what
-`search()` returns, and leave it alone.
-
-### Step 4 — Self-RAG (self-reflective retrieval)
+### Step 2 — Self-RAG (self-reflective retrieval)
 
 The prompt already nudges a re-search; make the reflection explicit. After retrieval the model
 judges whether the excerpts actually cover the question, then either searches again with
 different words or says plainly that it is not in the company's policies. Prompt work plus a
-small amount of loop logic — `MAX_TURNS = 4` already allows the extra round.
+small amount of loop logic, in the files reshape W1 is already editing.
+
+Two things ship with it:
+
+- **Raise `MAX_TURNS`** (`gateway/ai-gateway.service.ts:53`, currently 4). Reshape W1 adds
+  `prepare_leave_request`, `prepare_expense_claim` and `list_my_pending_approvals` to the same
+  loop. Search -> reflect -> search again -> prepare -> answer does not fit in four turns.
+  Start at six and let the eval set decide.
+- **`<document>` tags.** Wrap excerpts in `<document>` tags in the `search_policy` tool result
+  instead of returning bare JSON, and fix the stale header comment in
+  `policy-documents.service.ts` that already claims this. Ten minutes, and it makes a sentence
+  of the architecture description true.
 
 **Done when:** a question with no answer in the corpus reliably produces the "not in our
 policies, ask HR" answer instead of a hedge, measured by must-not facts in the eval set.
 
+### Already built — Agentic RAG
+
+`search_policy` is exposed as a tool rather than a fixed pre-prompt step, and the gateway loop
+allows several searches per answer with the prompt telling the model to try other words. Nothing
+to build. Verify it still holds after Step 1 changes what `search()` returns, and after the
+`MAX_TURNS` change.
+
 ### Deliberately out of scope
 
-**Query Rewriting / HyDE** — see above; mostly solved by multilingual embeddings.
-**Rerankers** — Cohere and BGE are out on budget and hosting; an LLM reranker would add a
-fifth technique for no gain.
+**Contextual RAG** — real accuracy lift, but the only step with a recurring token cost, worth a
+day, and it earns no marks once four boxes are ticked. Revisit after the submission.
+**Query Rewriting / HyDE** — mostly solved by multilingual embeddings.
+**Rerankers** — Cohere and BGE are out on budget and hosting; an LLM reranker would be a fifth
+technique for no gain.
 **Graph RAG, Knowledge Graph, Late Chunking, CRAG** — HR policy documents are short, flat and
 already heading-structured. There is no graph to traverse, and Late Chunking is actively
-incompatible with the heading-aware, preamble-per-chunk approach.
+incompatible with heading-aware chunking.
 
 ---
 
 ## 4. The submission form
 
-The form caps retrieval techniques at **+12, which is four ticks** — a fifth earns nothing.
-When all of the above is done, tick exactly:
+The retrieval section is worth **17 marks**: twelve for techniques (+3 each, **capped at four
+ticks**) and five for the architecture description. Steps 1 and 2 take all seventeen.
 
-> **Contextual RAG · Hybrid Search · Agentic RAG / Multi-step Retrieval · Self-RAG**
+**Tick exactly these four:**
 
-Several other boxes also become true (Vector Database, Naive RAG, Variable / Semantic
-Chunking) but they are redundant with the four above and worth no extra points.
+> **Vector Database · Hybrid Search (Keyword + Vector) · Agentic RAG / Multi-step Retrieval · Self-RAG**
 
-If the form has to go in **before the build is finished**, the honest ticks at that moment are
+Naive RAG and Variable / Semantic Chunking also become true, but the cap is reached, so they are
+spares. If the form must go in **before the work lands**, the honest ticks at that moment are
 **Agentic RAG** and **Variable / Semantic Chunking** — the chunking is genuinely variable and
-structure-aware, not fixed-size, so that one is true today. Self-RAG must not be ticked until
-Step 4 ships.
+heading-aware, not fixed-size. Self-RAG must not be ticked until Step 2 ships.
 
-The architecture description needs rewriting alongside this: the current text claims
-embeddings, pgvector, RRF and `<document>` tags that do not exist yet, and a reviewer reading
-the repo will check.
+**Rewrite the architecture description.** The current draft claims embeddings, pgvector, RRF and
+`<document>` tags that are not in the tree. After Steps 1 and 2 all of that is true except the
+contextual preamble — delete that one sentence and the paragraph is accurate. A judge reading
+the repo will check, and five marks for an honest paragraph is the cheapest five on the form.
 
 ---
-
 ## 5. Constraints to respect while building
 
 - **Zero budget.** Free tiers only — Supabase, Render, Vercel. Any embedding provider must
