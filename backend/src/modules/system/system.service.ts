@@ -3,6 +3,7 @@
  *   - audit log viewer (spec §4: Admin V, Accounts V finance entries; Auditor V)
  *   - failed outgoing events (dead-letter list) with replay (spec §9: "land in a
  *     dead-letter list Admin can see and replay")
+ *   - which modules of the product this company shows in its menus (WP32 reshape)
  */
 import { ConflictException, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
@@ -13,6 +14,7 @@ import { OutboxService } from '../../platform/outbox/outbox.service.js';
 import { AuditService } from '../../platform/audit/audit.service.js';
 import { AccessService } from '../identity/access/access.service.js';
 import type { AuditLogQueryDto, OutboxQueryDto } from './dto/system.dto.js';
+import { ALL_MODULES, resolveModules, type ModuleKey } from './modules.js';
 
 /** Audit entities that count as finance (visible with audit.view_finance). Grows with WP6/WP7 and Phase 2. */
 export const FINANCE_AUDIT_ENTITIES = [
@@ -111,6 +113,43 @@ export class SystemService {
       nextAttemptAt: r.next_attempt_at,
       sentAt: r.sent_at,
     }));
+  }
+
+  // =============================================== modules this company shows
+
+  /** The module keys the menus show, and the whole catalogue to choose from. */
+  async modules() {
+    const tenant = await this.db.tx
+      .selectFrom('tenants')
+      .select('enabled_modules')
+      .executeTakeFirstOrThrow();
+    return {
+      all: ALL_MODULES,
+      enabled: resolveModules(tenant.enabled_modules),
+      /** false = this company never chose, so it sees everything. */
+      chosen: tenant.enabled_modules !== null,
+    };
+  }
+
+  /**
+   * Choose the modules (Admin). This hides screens; it takes nothing away and
+   * deletes nothing, so a module switched off today can come back tomorrow with
+   * its data intact.
+   */
+  async setModules(enabled: ModuleKey[]) {
+    const before = await this.modules();
+    const chosen = resolveModules(enabled);
+    await this.db.tx
+      .updateTable('tenants')
+      .set({ enabled_modules: chosen })
+      .execute();
+    await this.audit.record({
+      action: 'tenant.modules_set',
+      entity: 'tenant',
+      before: { modules: before.enabled },
+      after: { modules: chosen },
+    });
+    return { all: ALL_MODULES, enabled: chosen, chosen: true };
   }
 
   async replayOutboxEvent(eventId: string) {

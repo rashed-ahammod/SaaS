@@ -36,6 +36,8 @@
     "pilot:rehearsal": "tsx scripts/pilot-rehearsal/load.ts",
     "pilot:demo-register": "tsx scripts/pilot-rehearsal/demo-register.ts",
     "ai:eval": "nest build && node dist/dev/ai-eval.js",
+    "ai:embed-backfill": "nest build && node dist/dev/ai-embed-backfill.js",
+    "ai:retrieval-eval": "nest build && node dist/dev/ai-retrieval-eval.js",
     "backup": "tsx scripts/backup.ts",
     "restore:drill": "tsx scripts/restore-drill.ts",
     "rotate-key": "tsx scripts/rotate-key.ts"

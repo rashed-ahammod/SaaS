@@ -98,7 +98,7 @@ export class FakeProvider implements AiProvider {
           return bn
             ? 'দুঃখিত, এই তথ্য এখন দেখাতে পারছি না।'
             : 'Sorry, I cannot show this information right now.';
-        return fromTool(call?.name ?? '', JSON.parse(r.content), question, bn);
+        return fromTool(call?.name ?? '', r.content, question, bn);
       });
       return answer(parts.join('\n'), question);
     }
@@ -145,13 +145,15 @@ function usage(input: string, output: string) {
 
 function fromTool(
   name: string,
-  data: any,
+  content: string,
   question: string,
   bn: boolean,
 ): string {
+  // search_policy returns excerpts in <document> tags; every other tool JSON
+  if (name === 'search_policy')
+    return policyAnswer(parseDocuments(content), question, bn);
+  const data = JSON.parse(content);
   switch (name) {
-    case 'search_policy':
-      return policyAnswer(data, question, bn);
     case 'get_my_leave_balances': {
       if (!data.balances?.length)
         return bn
@@ -190,10 +192,20 @@ function fromTool(
   }
 }
 
+/** The <document> tags the search_policy tool wraps each excerpt in. */
+function parseDocuments(
+  content: string,
+): Array<{ title: string; heading: string; excerpt: string }> {
+  const out: Array<{ title: string; heading: string; excerpt: string }> = [];
+  const tag =
+    /<document title="([^"]*)" section="([^"]*)">\n?([\s\S]*?)\n?<\/document>/g;
+  for (const m of content.matchAll(tag))
+    out.push({ title: m[1], heading: m[2], excerpt: m[3] });
+  return out;
+}
+
 function policyAnswer(
-  data: {
-    results?: Array<{ title: string; heading: string; excerpt: string }>;
-  },
+  results: Array<{ title: string; heading: string; excerpt: string }>,
   question: string,
   bn: boolean,
 ): string {
@@ -206,7 +218,7 @@ function policyAnswer(
     /\b(how (many|much|long)|what rate|which day)\b|কত|কয়/i.test(question)
       ? 0.5
       : 0.1;
-  const candidates = (data.results ?? []).flatMap((r) =>
+  const candidates = results.flatMap((r) =>
     sentences(r.excerpt).map((s) => ({
       sentence: s,
       source: r,
@@ -340,7 +352,8 @@ function assistSales(prompt: string, bn: boolean): string {
         dues?: { owed: string; overdue: string } | null;
       })
     : {};
-  const org = facts.about?.organisation ?? (bn ? 'এই প্রতিষ্ঠান' : 'this organisation');
+  const org =
+    facts.about?.organisation ?? (bn ? 'এই প্রতিষ্ঠান' : 'this organisation');
   const activities = facts.activities ?? [];
   const opportunities = facts.opportunities ?? [];
   const biggest = [...opportunities].sort(
@@ -428,7 +441,9 @@ function assistSales(prompt: string, bn: boolean): string {
       : `This quotation is for ${org}. ${biggest ? `The prices for ${biggest.title} are in the lines below. ` : ''}Delivery and payment terms are as discussed. If you accept, please sign and return the quotation.`;
 
   // next_step
-  const stale = activities.length ? activities[0].daysAgo : (facts.about?.daysOld ?? 0);
+  const stale = activities.length
+    ? activities[0].daysAgo
+    : (facts.about?.daysOld ?? 0);
   return bn
     ? `পরের ধাপ: ${stale > 7 ? 'আজই একবার ফোন করুন' : 'আলোচনা অনুযায়ী পরের কাজটি সারুন'} — ${biggest ? `${biggest.title} নিয়ে নির্দিষ্ট পরিমাণে কোটেশন পাঠান।` : 'তাদের প্রয়োজন ও পরিমাণ জেনে নিন।'} শেষ যোগাযোগ ${stale} দিন আগে, তাই দেরি হলে আগ্রহ কমে যেতে পারে।`
     : `Next step: ${stale > 7 ? 'call them today' : 'carry on with what was agreed'} — ${biggest ? `send a quotation for a named quantity of ${biggest.title}.` : 'find out what they need and in what quantity.'} The last contact was ${stale} day(s) ago, so waiting longer will cost interest.`;
@@ -453,9 +468,16 @@ function draftReview(prompt: string, bn: boolean): string {
         feedback: Array<{ kind: string; body: string }>;
         weightedScore: number | null;
       })
-    : { period: { from: '', to: '' }, goals: [], feedback: [], weightedScore: null };
-  const score = (g: { selfScore: number | null; managerScore: number | null }) =>
-    g.managerScore ?? g.selfScore;
+    : {
+        period: { from: '', to: '' },
+        goals: [],
+        feedback: [],
+        weightedScore: null,
+      };
+  const score = (g: {
+    selfScore: number | null;
+    managerScore: number | null;
+  }) => g.managerScore ?? g.selfScore;
   const strong = facts.goals.filter((g) => (score(g) ?? 0) >= 4);
   const weak = facts.goals.filter((g) => (score(g) ?? 5) <= 2);
   const praise = facts.feedback.filter((f) => f.kind === 'praise');
@@ -473,9 +495,7 @@ function draftReview(prompt: string, bn: boolean): string {
         weak.length
           ? `যেখানে উন্নতি দরকার: ${weak.map((g) => g.title).join('; ')}।`
           : 'কোনো লক্ষ্যে দুর্বল নম্বর নেই।',
-        concern.length
-          ? `উদ্বেগ হিসেবে লেখা হয়েছে: ${concern[0].body}`
-          : '',
+        concern.length ? `উদ্বেগ হিসেবে লেখা হয়েছে: ${concern[0].body}` : '',
         thin
           ? 'এই সময়ের মতামত কম, তাই প্রমাণ সীমিত — ব্যবস্থাপক নিজের পর্যবেক্ষণ যোগ করুন।'
           : 'পরের সময়কালে এই জায়গাগুলোতে মনোযোগ দেওয়া যেতে পারে।',
@@ -529,16 +549,20 @@ function screenCv(prompt: string, bn: boolean): string {
   const total = facts.post.requirements.length || 1;
   const score = Math.round((met.length / total) * 100);
   const reasons = [
-    ...met.slice(0, 3).map((r) =>
-      bn
-        ? `শর্ত পূরণের প্রমাণ আছে: ${r}।`
-        : `The CV shows evidence for: ${r}.`,
-    ),
-    ...missing.slice(0, 3).map((r) =>
-      bn
-        ? `এই শর্তের কোনো প্রমাণ পাওয়া যায়নি: ${r}।`
-        : `No evidence for: ${r}.`,
-    ),
+    ...met
+      .slice(0, 3)
+      .map((r) =>
+        bn
+          ? `শর্ত পূরণের প্রমাণ আছে: ${r}।`
+          : `The CV shows evidence for: ${r}.`,
+      ),
+    ...missing
+      .slice(0, 3)
+      .map((r) =>
+        bn
+          ? `এই শর্তের কোনো প্রমাণ পাওয়া যায়নি: ${r}।`
+          : `No evidence for: ${r}.`,
+      ),
   ];
   return JSON.stringify({ score, reasons });
 }

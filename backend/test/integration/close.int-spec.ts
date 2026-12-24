@@ -14,7 +14,6 @@ import type { INestApplication } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { DocumentReaderService } from '../../src/modules/ai/documents/document-reader.service.js';
 import { loadCases, runCases } from '../../src/modules/ai/eval/evaluation.js';
-import { AccessGrants } from '../../src/modules/identity/access/access-grants.js';
 import { AccessService } from '../../src/modules/identity/access/access.service.js';
 import { ManualClock } from '../../src/platform/clock.js';
 import { detectFileType } from '../../src/platform/storage/file-storage.js';
@@ -31,11 +30,6 @@ let c: string;
 let checker: Api;
 let karim: { id: string; code: string };
 const acct: Record<string, string> = {};
-const asTenant = <T>(work: () => Promise<T>) =>
-  db.withTenant(
-    { tenantId: co.tenant.id, access: AccessGrants.system() },
-    work,
-  );
 const approve = (requestId: string) =>
   checker.post(`/approvals/requests/${requestId}/approve`, {}).expect(200);
 /** The checker, then the Admin (above the voucher limit, e.g. the opening balances). */
@@ -541,10 +535,7 @@ describe('AI bill and receipt reader', () => {
           )
           .expect(403)
       ).body.code,
-    ).toBe('AI_NOT_IN_PLAN');
-    await asTenant(() =>
-      db.tx.updateTable('tenants').set({ plan_tier: 'intelligent' }).execute(),
-    );
+    ).toBe('AI_OFF'); // every plan has AI; this Admin has not switched it on
     await co.md.api.put('/ai/settings', { enabled: true }).expect(200);
 
     const r = (

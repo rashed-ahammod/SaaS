@@ -88,6 +88,17 @@ async function prepareDatabase(dbName: string) {
   try {
     // btree_gist: needed for "no overlapping periods" exclusion constraints (guide §7.3).
     await db.query('CREATE EXTENSION IF NOT EXISTS btree_gist');
+    // vector (pgvector): the vector arm of policy retrieval. Optional - where the
+    // server does not have it, the migration stores embeddings as real[] and
+    // compares them without an index, which is fine at one company's scale.
+    try {
+      await db.query('CREATE EXTENSION IF NOT EXISTS vector');
+      console.log(`database ${dbName}: pgvector installed`);
+    } catch {
+      console.log(
+        `database ${dbName}: pgvector not available on this server; policy retrieval will store embeddings as real[]`,
+      );
+    }
     // Only erp_owner may create objects in the public schema.
     await db.query('ALTER SCHEMA public OWNER TO erp_owner');
     await db.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');

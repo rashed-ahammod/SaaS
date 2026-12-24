@@ -103,8 +103,10 @@ const envSchema = z.object({
   S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).default('false'),
 
   // AI gateway (WP11). "off": the app runs without AI (every screen still works).
+  // "anthropic": Claude, the best answers, but the API has no free tier.
+  // "gemini": the free tier, and the same GEMINI_API_KEY as the embeddings.
   // "fake": a deterministic stand-in for tests and demos (never in production).
-  AI_PROVIDER: z.enum(['off', 'anthropic', 'fake']).default('off'),
+  AI_PROVIDER: z.enum(['off', 'anthropic', 'gemini', 'fake']).default('off'),
   ANTHROPIC_API_KEY: z.string().optional(),
   AI_MODEL: z.string().default('claude-opus-5-5'),
   // the user waits at most this long; then the normal screens take over
@@ -113,6 +115,21 @@ const envSchema = z.object({
   // passed for this model and prompt version. Always enforced in production.
   AI_REQUIRE_RELEASE_GATE: z.enum(['true', 'false']).default('false'),
   AI_REQUIRED_PASS_RATE: z.coerce.number().min(0).max(1).default(0.9),
+
+  // The embedding model behind the vector arm of policy retrieval.
+  //   "off"     keyword-only retrieval (what the product did before); uploads
+  //             still work, the chunks simply get no embedding
+  //   "gemini"  gemini-embedding-001 (free tier), needs GEMINI_API_KEY
+  //   "fake"    a deterministic offline stand-in, for tests and local work
+  EMBEDDING_PROVIDER: z.enum(['off', 'gemini', 'fake']).default('off'),
+  GEMINI_API_KEY: z.string().optional(),
+  EMBEDDING_MODEL: z.string().default('gemini-embedding-001'),
+  // The chat model used when AI_PROVIDER=gemini. Pinned, never an alias such as
+  // "gemini-flash-latest": the release gate records the model a test set passed
+  // for, and an alias that moved under it would leave the gate open on a model
+  // nothing was measured against. flash-lite answers in a few seconds, which
+  // the gateway's time limit needs; the full flash model took 20s+ in testing.
+  GEMINI_CHAT_MODEL: z.string().default('gemini-3.5-flash-lite'),
 
   // Prometheus scrapes GET /metrics with Authorization: Bearer <METRICS_TOKEN> (unset = route disabled)
   METRICS_TOKEN: z.string().optional(),
@@ -239,7 +256,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
      * so itself, with ManualClock.
      */
     devClock:
-      e.DEV_CLOCK && e.NODE_ENV === 'development' ? new Date(e.DEV_CLOCK) : null,
+      e.DEV_CLOCK && e.NODE_ENV === 'development'
+        ? new Date(e.DEV_CLOCK)
+        : null,
     fieldEncryptionKey: Buffer.from(e.FIELD_ENCRYPTION_KEY, 'base64'),
     fileStorageDir: e.FILE_STORAGE_DIR,
     /** Which FileStorage to build. See platform.module.ts. */
@@ -286,6 +305,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       requireReleaseGate:
         e.NODE_ENV === 'production' || e.AI_REQUIRE_RELEASE_GATE === 'true',
       requiredPassRate: e.AI_REQUIRED_PASS_RATE,
+      /** The chat model when AI_PROVIDER=gemini (the key is the embeddings' one). */
+      gemini: {
+        model: e.GEMINI_CHAT_MODEL,
+        apiKey: e.GEMINI_API_KEY || undefined,
+      },
+      /** The vector arm of policy retrieval; "off" leaves retrieval keyword-only. */
+      embeddings: {
+        provider: e.EMBEDDING_PROVIDER,
+        apiKey: e.GEMINI_API_KEY || undefined,
+        model: e.EMBEDDING_MODEL,
+      },
     },
   };
 }
@@ -308,6 +338,12 @@ export function productionProblems(e: z.infer<typeof envSchema>): string[] {
       'DISABLE_RATE_LIMIT turns off the login rate limit and is for the test suite only',
     );
   if (e.AI_PROVIDER === 'fake') p.push('AI_PROVIDER=fake is for tests only');
+  if (e.EMBEDDING_PROVIDER === 'fake')
+    p.push('EMBEDDING_PROVIDER=fake is for tests only');
+  if (e.EMBEDDING_PROVIDER === 'gemini' && !e.GEMINI_API_KEY)
+    p.push('EMBEDDING_PROVIDER=gemini needs GEMINI_API_KEY');
+  if (e.AI_PROVIDER === 'gemini' && !e.GEMINI_API_KEY)
+    p.push('AI_PROVIDER=gemini needs GEMINI_API_KEY');
   // Salaries, NID numbers and bank details travel on this connection. A managed
   // database is reached across a network nobody here controls, so production
   // never speaks to it in the clear -- even though 'off' is the right default

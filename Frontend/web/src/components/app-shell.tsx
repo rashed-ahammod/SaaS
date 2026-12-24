@@ -60,12 +60,33 @@ export function AppShell({ children }: { children: ReactNode }) {
       .catch(() => undefined);
   }, [isApprover, pathname]);
 
+  // Only the modules this company switched on (me.modules; undefined = all of
+  // them). This hides tabs; the API checks permissions as it always did.
+  const hasModule = (module?: string) =>
+    !module || !me.modules || me.modules.includes(module);
+
   const items: Array<{ href: string; key: IconName; label: string }> = [
     { href: "/home", key: "home", label: t("nav.home") },
-    { href: "/attendance", key: "attendance", label: t("nav.attendance") },
-    { href: "/leave", key: "leave", label: t("nav.leave") },
-    { href: "/payslips", key: "payslips", label: t("nav.payslips") },
-    ...(isApprover
+    ...(hasModule("time")
+      ? [
+          {
+            href: "/attendance",
+            key: "attendance" as const,
+            label: t("nav.attendance"),
+          },
+          { href: "/leave", key: "leave" as const, label: t("nav.leave") },
+        ]
+      : []),
+    ...(hasModule("payroll")
+      ? [
+          {
+            href: "/payslips",
+            key: "payslips" as const,
+            label: t("nav.payslips"),
+          },
+        ]
+      : []),
+    ...(isApprover && hasModule("time")
       ? [
           {
             href: "/approvals",

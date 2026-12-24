@@ -13,10 +13,22 @@ import {
   AI_PROVIDER,
   type AiProvider,
 } from '../../src/modules/ai/gateway/provider.js';
+import {
+  EMBEDDING_PROVIDER,
+  type EmbeddingProvider,
+} from '../../src/modules/ai/embeddings/provider.js';
 
-/** aiProvider: replace the configured AI provider (null = AI switched off). */
+/**
+ * aiProvider: replace the configured AI provider (null = AI switched off).
+ * embeddingProvider: the same for policy retrieval's vector arm (null = the
+ * keyword arm alone, which is what a server without embeddings runs).
+ */
 export async function startApp(
-  options: { clock?: Clock; aiProvider?: AiProvider | null } = {},
+  options: {
+    clock?: Clock;
+    aiProvider?: AiProvider | null;
+    embeddingProvider?: EmbeddingProvider | null;
+  } = {},
 ): Promise<INestApplication> {
   let builder = Test.createTestingModule({ imports: [AppModule] });
   if (options.clock)
@@ -25,6 +37,10 @@ export async function startApp(
     builder = builder
       .overrideProvider(AI_PROVIDER)
       .useValue(options.aiProvider);
+  if (options.embeddingProvider !== undefined)
+    builder = builder
+      .overrideProvider(EMBEDDING_PROVIDER)
+      .useValue(options.embeddingProvider);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);

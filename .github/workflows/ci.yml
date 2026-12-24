@@ -66,6 +66,11 @@ jobs:
       # undefined secret, which failed 9 tests in bank/close/notifications.
       # 'fake' is the deterministic in-process provider; no API key is used.
       AI_PROVIDER: fake
+      # Policy retrieval's vector arm, deterministic and offline. The CI
+      # database is plain postgres:18 without pgvector, so migration 0051 stores
+      # the embeddings as real[] and compares them without an index - which is
+      # exactly the fallback path, and so gets tested on every run.
+      EMBEDDING_PROVIDER: fake
       OUTBOX_WEBHOOK_SECRET: ci-only-outbox-webhook-secret-at-least-32-chars
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/portal/icons";
 import { useI18n } from "@/lib/i18n";
-import { GROUPS, type Screen } from "@/lib/portal-guide";
+import { GROUPS, type Screen, type ScreenGroup } from "@/lib/portal-guide";
 
 interface Match {
   screen: Screen;
@@ -18,9 +18,10 @@ interface Match {
 }
 
 export function ScreenSearch({
-  allowed,
+  shown,
 }: {
-  allowed: (screen: Screen) => boolean;
+  /** The same test the sidebar uses: the user's permissions and the company's modules. */
+  shown: (group: ScreenGroup) => (screen: Screen) => boolean;
 }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -32,14 +33,14 @@ export function ScreenSearch({
   const all = useMemo<Match[]>(
     () =>
       GROUPS.flatMap((g) =>
-        g.screens.filter(allowed).map((screen) => ({
+        g.screens.filter(shown(g)).map((screen) => ({
           screen,
           group: g.key ? t(g.key) : "",
           label: t(screen.key),
           purpose: t(`g.${screen.id}.purpose`),
         })),
       ),
-    [allowed, t],
+    [shown, t],
   );
 
   const results = useMemo(() => {

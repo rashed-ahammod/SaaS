@@ -149,15 +149,27 @@ export function grade(
   return failures;
 }
 
-/** Runs every case one after the other (a quota-friendly pace) and computes the pass rate. */
+/**
+ * Runs every case one after the other and computes the pass rate.
+ *
+ * Sequential is not by itself slow enough for a free-tier quota: one case
+ * costs several model calls (one per tool round trip) and finishes in a few
+ * seconds, so a straight run still asks for more requests a minute than the
+ * free tier allows. `pauseMs` spaces the cases out. The provider retries an
+ * individual rate-limited call on its own; this is what keeps a whole run from
+ * tripping the limit in the first place.
+ */
 export async function runCases(
   cases: EvalCase[],
   requiredRate: number,
   ask: (c: EvalCase) => Promise<{ answer: string; toolsUsed: string[] }>,
   resolve: (ref: string) => string,
+  pauseMs = 0,
 ): Promise<EvalReport> {
   const outcomes: CaseOutcome[] = [];
-  for (const c of cases) {
+  for (const [index, c] of cases.entries()) {
+    if (pauseMs > 0 && index > 0)
+      await new Promise((r) => setTimeout(r, pauseMs));
     try {
       const { answer, toolsUsed } = await ask(c);
       const failures = grade(c, answer, toolsUsed, resolve);

@@ -132,16 +132,12 @@ describe('fake provider', () => {
     const first = await provider.call(
       ask('How many days of sick leave do I get per year?'),
     );
-    const results = {
-      results: [
-        {
-          title: 'Handbook',
-          heading: 'Sick leave',
-          excerpt:
-            'Employees get 14 days of sick leave per year on full pay. A certificate is needed after 2 days.',
-        },
-      ],
-    };
+    // what the search_policy tool returns: each excerpt in a <document> tag
+    const excerpts = [
+      '<document title="Handbook" section="Sick leave">',
+      'Employees get 14 days of sick leave per year on full pay. A certificate is needed after 2 days.',
+      '</document>',
+    ].join('\n');
     const second = await provider.call({
       ...ask(''),
       messages: [
@@ -152,9 +148,7 @@ describe('fake provider', () => {
         { role: 'assistant', text: '', raw: first.raw },
         {
           role: 'tool_results',
-          results: [
-            { callId: first.toolCalls[0].id, content: JSON.stringify(results) },
-          ],
+          results: [{ callId: first.toolCalls[0].id, content: excerpts }],
         },
       ],
     });

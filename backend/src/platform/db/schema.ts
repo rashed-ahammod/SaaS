@@ -31,6 +31,8 @@ export interface TenantsTable {
   status: Defaulted<'trial' | 'active' | 'suspended' | 'closed'>;
   data_region: Defaulted<string>;
   created_at: Generated<Date>;
+  /** Module keys the menus show (modules/system/modules.ts); null = all of them. */
+  enabled_modules: string[] | null;
 }
 
 export interface UsersTable {
@@ -1416,6 +1418,14 @@ export interface AiPolicyChunksTable {
   heading: Defaulted<string>;
   content: string;
   tsv: ColumnType<string, never, never>;
+  /**
+   * The chunk's embedding: vector(768) where pgvector is installed, real[] where
+   * it is not (migration 0051). Never read as a value - written through
+   * ai_embedding_value() and compared through ai_embedding_distance(), so the
+   * application SQL is the same either way. Null = not embedded (the model was
+   * off or unreachable at upload); such a chunk is found by keyword only.
+   */
+  embedding: ColumnType<null, string | null, string | null>;
 }
 
 export interface AiReleaseGatesTable {
@@ -2430,20 +2440,12 @@ export type CycleState =
   | 'proposals'
   | 'closed';
 export type AppraisalState =
-  | 'goals'
-  | 'self_review'
-  | 'manager_review'
-  | 'calibration'
-  | 'done';
+  'goals' | 'self_review' | 'manager_review' | 'calibration' | 'done';
 export type KpiMeasure = 'number' | 'percent' | 'taka' | 'date' | 'judgement';
 export type FeedbackKind = 'note' | 'praise' | 'concern' | 'coaching';
 export type ProposalKind = 'increment' | 'promotion' | 'both';
 export type ProposalState =
-  | 'in_approval'
-  | 'approved'
-  | 'rejected'
-  | 'withdrawn'
-  | 'applied';
+  'in_approval' | 'approved' | 'rejected' | 'withdrawn' | 'applied';
 
 export interface KpiLibraryTable {
   id: Generated<string>;
@@ -2565,17 +2567,9 @@ export type IncrementProposal = Selectable<IncrementProposalsTable>;
 // ---------------------------------------------------------------- recruitment (WP29)
 
 export type EmploymentType =
-  | 'permanent'
-  | 'contract'
-  | 'probation_only'
-  | 'intern'
-  | 'part_time';
+  'permanent' | 'contract' | 'probation_only' | 'intern' | 'part_time';
 export type PositionRequestState =
-  | 'in_approval'
-  | 'approved'
-  | 'rejected'
-  | 'cancelled'
-  | 'opened';
+  'in_approval' | 'approved' | 'rejected' | 'cancelled' | 'opened';
 export type JobOpeningState = 'open' | 'on_hold' | 'filled' | 'closed';
 export type PostingChannel =
   | 'website'
@@ -2836,18 +2830,9 @@ export type JobOffer = Selectable<JobOffersTable>;
 
 export type TicketPriority = 'urgent' | 'high' | 'normal' | 'low';
 export type TicketState =
-  | 'new'
-  | 'open'
-  | 'waiting_customer'
-  | 'resolved'
-  | 'closed';
+  'new' | 'open' | 'waiting_customer' | 'resolved' | 'closed';
 export type TicketSource =
-  | 'phone'
-  | 'email'
-  | 'walk_in'
-  | 'portal'
-  | 'field_visit'
-  | 'other';
+  'phone' | 'email' | 'walk_in' | 'portal' | 'field_visit' | 'other';
 /** reply: to the customer (stops the response clock) · note: internal · customer: what they sent back. */
 export type TicketMessageKind = 'reply' | 'note' | 'customer';
 

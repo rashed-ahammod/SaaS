@@ -131,9 +131,38 @@ services:
       - key: S3_SECRET_ACCESS_KEY
         sync: false
 
-      # --- off for now ---
+      # --- AI (the reshaped product's front door) ---
+      # Gemini, not Claude, for one reason: the Anthropic API has no free tier
+      # and this deployment has no budget. The gateway hides the provider, so
+      # the tools, permission checks, masking, quota, audit trail and release
+      # gate are the same either way - switching back is two values here plus
+      # ANTHROPIC_API_KEY.
+      #
+      # One key covers both the chat model and retrieval's embeddings. It is set
+      # in the dashboard (sync: false): Render asks for it on the next deploy
+      # and never stores it in this file.
       - key: AI_PROVIDER
-        value: 'off' # quoted: YAML would read off as false
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      # Pinned, never an alias: the release gate records the model a test set
+      # passed for (see .env.example).
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-3.5-flash-lite
+      # Policy retrieval's vector arm. pgvector must be enabled on the Supabase
+      # project first (Database -> Extensions -> vector), otherwise migration
+      # 0051 falls back to real[] and retrieval still works, without an index.
+      # After the first deploy with this on: npm run ai:embed-backfill
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+
+      # A DEMO server: payroll may use rule values still marked "verify", every
+      # screen shows the demo banner, and no salary payment file can be made,
+      # so no money moves on placeholder figures.
+      - key: ALLOW_UNVERIFIED_RULES
+        value: true
+
+      # --- off for now ---
       - key: OUTBOX_WEBHOOK_BASE_URL
         value: '' # no free host for n8n; events stay pending, in-app
         # notifications still work

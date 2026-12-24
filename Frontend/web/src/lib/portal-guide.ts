@@ -23,6 +23,12 @@ export interface Screen {
   /** The user needs at least one of these permissions. */
   needs: string[];
   icon: IconName;
+  /**
+   * The module this screen belongs to, when it is not its group's module - a
+   * support screen inside the sales group, a pilot gate inside payroll.
+   * Undefined and no group module = always shown (the dashboard, admin).
+   */
+  module?: ModuleKey;
   /** How many 'g.<id>.sN' steps this screen's guide has (0 = purpose only). */
   steps?: number;
   /** Ids of screens this work continues on, shown as "where to next". */
@@ -34,7 +40,42 @@ export interface ScreenGroup {
   key: string;
   /** One line under the heading, in the menu and on the dashboard. */
   hint?: string;
+  /** The module most of this group's screens belong to (a screen may differ). */
+  module?: ModuleKey;
   screens: Screen[];
+}
+
+/**
+ * The parts of the product a company can switch on, as the API spells them
+ * (backend/src/modules/system/modules.ts). /auth/me carries the company's list.
+ */
+export type ModuleKey =
+  | "people"
+  | "time"
+  | "payroll"
+  | "finance"
+  | "assets"
+  | "procurement"
+  | "crm"
+  | "sales"
+  | "support"
+  | "hiring"
+  | "performance"
+  | "commissions"
+  | "gates";
+
+/**
+ * Is this screen in a module the company shows? A screen with no module of its
+ * own and no group module - the dashboard and the admin screens - is always in.
+ */
+export function inEnabledModules(
+  group: ScreenGroup,
+  screen: Screen,
+  enabled: readonly string[] | undefined,
+): boolean {
+  const key = screen.module ?? group.module;
+  if (!key || !enabled) return true;
+  return enabled.includes(key);
 }
 
 export type IconName =
@@ -86,6 +127,7 @@ export const GROUPS: ScreenGroup[] = [
   },
   {
     key: "p.nav.people",
+    module: "people",
     hint: "g.group.people",
     screens: [
       {
@@ -134,6 +176,7 @@ export const GROUPS: ScreenGroup[] = [
   },
   {
     key: "p.nav.time",
+    module: "time",
     hint: "g.group.time",
     screens: [
       {
@@ -167,6 +210,7 @@ export const GROUPS: ScreenGroup[] = [
   },
   {
     key: "p.nav.payroll",
+    module: "payroll",
     hint: "g.group.payroll",
     screens: [
       {
@@ -203,6 +247,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "gate1",
+        module: "gates",
         href: "/portal/gate-1",
         key: "p.nav.gate1",
         needs: ["payroll.prepare", "payroll.verify", "payroll.approve"],
@@ -214,6 +259,7 @@ export const GROUPS: ScreenGroup[] = [
   },
   {
     key: "cr.nav.group",
+    module: "crm",
     hint: "g.group.crm",
     screens: [
       {
@@ -251,6 +297,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "tickets",
+        module: "support",
         href: "/portal/support/tickets",
         key: "su.nav.tickets",
         needs: ["support.own", "support.view", "support.manage"],
@@ -268,6 +315,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "quotations",
+        module: "sales",
         href: "/portal/sales/quotations",
         key: "sa.nav.quotations",
         needs: [
@@ -283,6 +331,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "orders",
+        module: "sales",
         href: "/portal/sales/orders",
         key: "sa.nav.orders",
         needs: [
@@ -298,6 +347,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "catalogue",
+        module: "sales",
         href: "/portal/sales/catalogue",
         key: "sa.nav.catalogue",
         needs: [
@@ -312,6 +362,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "commission",
+        module: "commissions",
         href: "/portal/sales/commission",
         key: "cm.nav.commission",
         needs: ["commission.view", "commission.manage", "crm.own"],
@@ -321,6 +372,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "gate3",
+        module: "gates",
         href: "/portal/gate-3",
         key: "cm.nav.gate3",
         needs: ["gate3.view"],
@@ -340,6 +392,7 @@ export const GROUPS: ScreenGroup[] = [
   },
   {
     key: "hr.nav.group",
+    module: "hiring",
     hint: "g.group.hiring",
     screens: [
       {
@@ -385,6 +438,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "cycles",
+        module: "performance",
         href: "/portal/performance/cycles",
         key: "pf.nav.cycles",
         // performance.own belongs here: an employee reaches their own appraisal
@@ -402,6 +456,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "myTeamAppraisals",
+        module: "performance",
         href: "/portal/performance/team",
         key: "pf.nav.team",
         needs: ["performance.rate", "performance.manage"],
@@ -411,6 +466,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "incrementProposals",
+        module: "performance",
         href: "/portal/performance/proposals",
         key: "pf.nav.proposals",
         needs: [
@@ -426,6 +482,7 @@ export const GROUPS: ScreenGroup[] = [
   },
   {
     key: "p.nav.finance",
+    module: "finance",
     hint: "g.group.finance",
     screens: [
       {
@@ -481,6 +538,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "gate2",
+        module: "gates",
         href: "/portal/gate-2",
         key: "cl.nav.gate2",
         needs: ["ledger.view"],
@@ -490,6 +548,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "vendors",
+        module: "procurement",
         href: "/portal/vendors",
         key: "p.nav.vendors",
         needs: ["payables.view"],
@@ -498,6 +557,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "procurement",
+        module: "procurement",
         href: "/portal/procurement",
         key: "pr.p.nav",
         needs: ["procurement.view", "procurement.manage"],
@@ -515,6 +575,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "assets",
+        module: "assets",
         href: "/portal/assets",
         key: "as.nav",
         needs: ["assets.view", "assets.manage", "assets.depreciate"],
@@ -523,6 +584,7 @@ export const GROUPS: ScreenGroup[] = [
       },
       {
         id: "stock",
+        module: "sales",
         href: "/portal/stock",
         key: "st.nav",
         needs: ["stock.view", "stock.manage"],

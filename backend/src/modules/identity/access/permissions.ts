@@ -189,8 +189,7 @@ export const PERMISSIONS = {
     'Own appraisal: see the goals, write the self-review, read shared feedback',
   'performance.rate':
     "Rate one's own team's appraisals and write their goals (Dept Head)",
-  'performance.view':
-    'See appraisals, ratings and feedback within the scope',
+  'performance.view': 'See appraisals, ratings and feedback within the scope',
   'performance.manage':
     'Cycles, the KPI library, opening appraisals, calibrating ratings across departments',
   'performance.propose':
@@ -221,6 +220,10 @@ export const PERMISSIONS = {
     'Switch AI features on and off; see AI usage, quota and answer ratings',
   'ai.policies.manage':
     'Upload and retire the policy documents the AI assistant answers from',
+
+  // Which modules this company shows (WP32 reshape)
+  'modules.manage':
+    'Choose which modules of the product this company shows in its menus',
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;
@@ -335,10 +338,8 @@ export const PERMISSIONS_BN: Record<PermissionKey, string> = {
   'crm.capture':
     'বাইরে থেকে লিড পাঠানো (ওয়েবসাইটের ফর্ম ও ফেসবুক লিড অ্যাড, n8n ও সার্ভিস কী দিয়ে)',
   'sales.catalogue': 'পণ্য, মূল্যতালিকা ও বিক্রয়কর্মীর ছাড়ের সীমা নির্ধারণ',
-  'commission.view':
-    'কমিশনের নিয়ম, মাসিক হিসাব ও কে কত পেলেন তা দেখা',
-  'commission.manage':
-    'কমিশনের নিয়ম নির্ধারণ, মাসের হিসাব করা ও বেতনে পাঠানো',
+  'commission.view': 'কমিশনের নিয়ম, মাসিক হিসাব ও কে কত পেলেন তা দেখা',
+  'commission.manage': 'কমিশনের নিয়ম নির্ধারণ, মাসের হিসাব করা ও বেতনে পাঠানো',
   'ai.sales_assist.use':
     'নিজের লিড ও গ্রাহক নিয়ে বিক্রয় সহকারীকে জিজ্ঞাসা (স্কোর, পরের ধাপ, খসড়া লেখা)',
   'gate3.view':
@@ -358,11 +359,9 @@ export const PERMISSIONS_BN: Record<PermissionKey, string> = {
     'জনবল পরিকল্পনা, পদের অনুরোধ, নিয়োগ বিজ্ঞপ্তি, আবেদনকারী ও সাক্ষাৎকার দেখা',
   'recruitment.manage':
     'নিয়োগ বিজ্ঞপ্তি ও প্রচার, আবেদনকারী ও তাদের সিভি, ধাপ, সাক্ষাৎকার ও নিয়োগপত্র',
-  'recruitment.interview':
-    'যে সাক্ষাৎকারের বোর্ডে আছেন তার মূল্যায়ন দেওয়া',
+  'recruitment.interview': 'যে সাক্ষাৎকারের বোর্ডে আছেন তার মূল্যায়ন দেওয়া',
   'recruitment.plan': 'অর্থবছরের জনবল পরিকল্পনা নির্ধারণ ও অনুমোদন',
-  'support.view':
-    'নিজের আওতার গ্রাহকদের অভিযোগ ও কাস্টমার ৩৬০ পাতা দেখা',
+  'support.view': 'নিজের আওতার গ্রাহকদের অভিযোগ ও কাস্টমার ৩৬০ পাতা দেখা',
   'support.own':
     'নিজের ওপর দেওয়া অভিযোগের কাজ: উত্তর, অন্তর্গত নোট, সমাধান, গ্রাহকের কাছে জিজ্ঞাসা',
   'support.manage':
@@ -372,6 +371,8 @@ export const PERMISSIONS_BN: Record<PermissionKey, string> = {
     'এআই সুবিধা চালু ও বন্ধ; এআই ব্যবহার, কোটা ও উত্তরের মূল্যায়ন দেখা',
   'ai.policies.manage':
     'এআই সহকারী যে নীতিমালার নথি থেকে উত্তর দেয় তা আপলোড ও বাতিল',
+  'modules.manage':
+    'এই কোম্পানির মেনুতে পণ্যের কোন কোন অংশ দেখানো হবে তা নির্ধারণ',
 };
 
 export function isPermissionKey(value: string): value is PermissionKey {

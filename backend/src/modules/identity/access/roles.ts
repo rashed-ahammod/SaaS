@@ -59,6 +59,7 @@ export const SYSTEM_ROLES: Record<SystemRoleKey, SystemRoleDefinition> = {
       'approvals.view_all',
       'audit.view',
       'integrations.manage',
+      'modules.manage',
       'ai.manage',
       'ai.policies.manage',
       'ledger.view',
@@ -299,12 +300,7 @@ export const SYSTEM_ROLES: Record<SystemRoleKey, SystemRoleDefinition> = {
     nameBn: 'বিক্রয় কর্মী',
     privileged: false,
     allowedScopes: ['own'],
-    permissions: [
-      ...EVERYONE,
-      'crm.own',
-      'support.own',
-      'ai.sales_assist.use',
-    ],
+    permissions: [...EVERYONE, 'crm.own', 'support.own', 'ai.sales_assist.use'],
     fieldGroups: [],
   },
 };

@@ -207,22 +207,25 @@ describe('AI switched off (AI_PROVIDER=off)', () => {
 });
 
 describe('who gets AI', () => {
-  it('not on the Intelligent plan: not offered', async () => {
+  it('every plan gets the assistant: the plan sets the quota, not whether', async () => {
+    // a Core tenant, the plan the company signed up on
     expect((await status(co.rafi)).assistant).toEqual({
       available: false,
-      reason: 'not_in_plan',
+      reason: 'switched_off', // because the Admin has not switched it on yet
     });
     await ask(co.rafi, 'What are the office hours?').expect(403);
+    expect(
+      (await co.md.api.get('/ai/settings').expect(200)).body,
+    ).toMatchObject({ planTier: 'core', monthlyQuota: 300 });
   });
 
-  it('Intelligent plan, but the Admin has not switched AI on: not offered', async () => {
+  it('on the Intelligent plan the included quota is larger', async () => {
     await asTenant(() =>
       db.tx.updateTable('tenants').set({ plan_tier: 'intelligent' }).execute(),
     );
-    expect((await status(co.rafi)).assistant).toEqual({
-      available: false,
-      reason: 'switched_off',
-    });
+    expect(
+      (await co.md.api.get('/ai/settings').expect(200)).body,
+    ).toMatchObject({ planTier: 'intelligent', monthlyQuota: 3000 });
   });
 
   it('only the Admin switches AI on', async () => {

@@ -71,12 +71,9 @@ export class AiAdminService {
         dto.bankMatchSuggestionsEnabled ?? before.bankMatchSuggestionsEnabled,
       document_reader_enabled:
         dto.documentReaderEnabled ?? before.documentReaderEnabled,
-      cv_screening_enabled:
-        dto.cvScreeningEnabled ?? before.cvScreeningEnabled,
-      review_draft_enabled:
-        dto.reviewDraftEnabled ?? before.reviewDraftEnabled,
-      sales_assist_enabled:
-        dto.salesAssistEnabled ?? before.salesAssistEnabled,
+      cv_screening_enabled: dto.cvScreeningEnabled ?? before.cvScreeningEnabled,
+      review_draft_enabled: dto.reviewDraftEnabled ?? before.reviewDraftEnabled,
+      sales_assist_enabled: dto.salesAssistEnabled ?? before.salesAssistEnabled,
       updated_by: requestContext.get().userId ?? null,
       updated_at: this.clock.now(),
     };

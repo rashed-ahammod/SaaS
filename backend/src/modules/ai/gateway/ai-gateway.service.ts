@@ -2,8 +2,9 @@
  * AI gateway (spec §8, guide §16): every AI call in the product goes through run().
  *
  *   availability(feature)  is the feature offered to this tenant right now?
- *                          provider configured · Intelligent plan · switched on by
- *                          the tenant · release gate passed · quota left
+ *                          provider configured · switched on by the tenant ·
+ *                          release gate passed · quota left (every plan has a
+ *                          quota; the plan sets how much, not whether)
  *   run(feature, ...)      1. check availability
  *                          2. reserve one call of the month's quota (race-safe)
  *                          3. mask the input; call the model; run the tools it asks
@@ -43,10 +44,17 @@ import {
   type AiToolSpec,
 } from './provider.js';
 
-/** Calls per month included in each plan (spec §1: "included quota per tier, extra credits sold"). Illustrative. */
+/**
+ * Calls per month included in each plan (spec §1: "included quota per tier,
+ * extra credits sold"). Illustrative.
+ *
+ * Every plan gets AI: in the reshaped product the assistant is the front door,
+ * not an add-on, so a `core` tenant sees it too. The plan sets how much, not
+ * whether (the quota is still enforced in availability()).
+ */
 export const TIER_QUOTA: Record<'core' | 'business' | 'intelligent', number> = {
-  core: 0,
-  business: 0,
+  core: 300,
+  business: 1000,
   intelligent: 3000,
 };
 
@@ -54,11 +62,7 @@ const MAX_TURNS = 4;
 const MAX_TOOL_RESULT_CHARS = 12_000;
 
 export type Unavailable =
-  | 'provider_off'
-  | 'not_in_plan'
-  | 'switched_off'
-  | 'not_released'
-  | 'quota_used_up';
+  'provider_off' | 'switched_off' | 'not_released' | 'quota_used_up';
 
 export interface Availability {
   available: boolean;
@@ -104,7 +108,6 @@ export interface RunResult {
 const UNAVAILABLE_MESSAGE: Record<Unavailable, string> = {
   provider_off: MSG.AI_OFF,
   switched_off: MSG.AI_OFF,
-  not_in_plan: MSG.AI_NOT_IN_PLAN,
   not_released: MSG.AI_NOT_RELEASED,
   quota_used_up: MSG.AI_QUOTA_EXCEEDED,
 };
@@ -130,13 +133,6 @@ export class AiGatewayService {
   ): Promise<Availability> {
     if (!this.provider) return { available: false, reason: 'provider_off' };
     return this.db.transaction(async () => {
-      const tenant = await this.db.tx
-        .selectFrom('tenants')
-        .select('plan_tier')
-        .executeTakeFirstOrThrow();
-      if (tenant.plan_tier !== 'intelligent')
-        return { available: false, reason: 'not_in_plan' as const };
-
       const settings = await this.db.tx
         .selectFrom('ai_settings')
         .selectAll()
@@ -311,12 +307,15 @@ export class AiGatewayService {
             if (!input.executeTool) throw new Error('no tools');
             const outcome = await input.executeTool(call);
             sources.push(...(outcome.sources ?? []));
+            // A tool that has already formatted its result (policy excerpts in
+            // <document> tags) sends text; everything else sends JSON.
+            const masked = maskData(outcome.content);
             results.push({
               callId: call.id,
-              content: JSON.stringify(maskData(outcome.content)).slice(
-                0,
-                MAX_TOOL_RESULT_CHARS,
-              ),
+              content: (typeof masked === 'string'
+                ? masked
+                : JSON.stringify(masked)
+              ).slice(0, MAX_TOOL_RESULT_CHARS),
             });
           } catch (err) {
             results.push({

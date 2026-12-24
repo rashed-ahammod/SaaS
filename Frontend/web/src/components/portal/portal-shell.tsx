@@ -21,7 +21,12 @@ import {
 import { Alert, Button, Input } from "@/components/ui";
 import { setStepUpHandler } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { GROUPS, type Screen } from "@/lib/portal-guide";
+import {
+  GROUPS,
+  inEnabledModules,
+  type Screen,
+  type ScreenGroup,
+} from "@/lib/portal-guide";
 import { useSession } from "@/lib/session";
 import { Breadcrumbs, ScreenGuide } from "./guide";
 import { Icon } from "./icons";
@@ -57,6 +62,11 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const allowed = (screen: Screen) =>
     screen.needs.length ? can(...screen.needs) : can(...BACK_OFFICE);
 
+  // ... and only if this company switched that module on (the API is unchanged:
+  // this hides menus, it is not a permission)
+  const shown = (group: ScreenGroup) => (screen: Screen) =>
+    allowed(screen) && inEnabledModules(group, screen, me.modules);
+
   if (!can(...BACK_OFFICE)) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
@@ -88,7 +98,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
   const menu = (
     <nav aria-label={t("p.portal")} className="flex-1 space-y-3">
       {GROUPS.map((group) => {
-        const screens = group.screens.filter(allowed);
+        const screens = group.screens.filter(shown(group));
         if (!screens.length) return null;
         const folded = collapsed.includes(group.key);
         return (
@@ -203,7 +213,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
           >
             ☰
           </button>
-          <ScreenSearch allowed={allowed} />
+          <ScreenSearch shown={shown} />
           <div className="ml-auto flex flex-wrap items-center gap-3">
             {companies.length > 0 && (
               <label className="flex items-center gap-2 text-sm">

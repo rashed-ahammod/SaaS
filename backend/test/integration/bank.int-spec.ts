@@ -474,10 +474,7 @@ describe('AI suggestion', () => {
           .post(`/bank-statement-lines/${karim.id}/ai-suggestion`)
           .expect(403)
       ).body.code,
-    ).toBe('AI_NOT_IN_PLAN');
-    await asTenant(() =>
-      db.tx.updateTable('tenants').set({ plan_tier: 'intelligent' }).execute(),
-    );
+    ).toBe('AI_OFF'); // every plan has AI; this Admin has not switched it on
     await co.md.api.put('/ai/settings', { enabled: true }).expect(200);
 
     const s = (

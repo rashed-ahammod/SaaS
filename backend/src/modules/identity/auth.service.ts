@@ -32,6 +32,7 @@ import { FieldEncryption } from '../../platform/crypto/field-encryption.js';
 import { DatabaseService } from '../../platform/db/database.service.js';
 import type { User } from '../../platform/db/schema.js';
 import { MSG } from '../../platform/i18n/messages.js';
+import { resolveModules } from '../system/modules.js';
 import { requestContext } from '../../platform/tenancy/request-context.js';
 import type { EnableMfaDto, LoginDto, VerifyMfaDto } from './dto/auth.dto.js';
 import { burnPasswordCheckTime, verifyPassword } from './password.js';
@@ -276,6 +277,13 @@ export class AuthService {
       .executeTakeFirst();
     if (!user) throw new NotFoundException(MSG.USER_NOT_FOUND);
     const access = this.access.current();
+
+    // which parts of the product this company shows (hides menus only; every
+    // request is still permission-checked)
+    const tenant = await this.db.tx
+      .selectFrom('tenants')
+      .select('enabled_modules')
+      .executeTakeFirst();
     return {
       id: user.id,
       tenantId: user.tenant_id,
@@ -290,6 +298,8 @@ export class AuthService {
       permissions: access.permissionKeys(),
       /** Demo server (ALLOW_UNVERIFIED_RULES): the portal shows a banner. */
       demoServer: this.config.allowUnverifiedRules,
+      /** The modules this company switched on; the menus show only these. */
+      modules: resolveModules(tenant?.enabled_modules ?? null),
     };
   }
 

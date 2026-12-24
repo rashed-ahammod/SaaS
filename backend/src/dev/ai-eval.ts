@@ -62,6 +62,16 @@ const args = Object.fromEntries(
 const workspace = args.workspace ?? 'demo';
 const employeeEmail = args.as ?? 'rafi@demo.test';
 const reviewerEmail = args.reviewer ?? 'farzana.akter@demo.test';
+/**
+ * How long to wait between cases, in milliseconds.
+ *
+ * The free Gemini tier allows only a few requests a minute and one case costs
+ * several, so a run at full speed spends the allowance in the first minute and
+ * the rest of the cases fail as AI_UNAVAILABLE -- a quota result that reads
+ * exactly like a quality result. Pacing by default keeps the number honest;
+ * `--pause=0` runs flat out on a paid key or against the fakes.
+ */
+const pauseMs = args.pause === undefined ? 5_000 : Number(args.pause);
 
 async function main() {
   const app = await NestFactory.createApplicationContext(AppModule, {
@@ -145,6 +155,7 @@ async function main() {
             assistant.ask({ question: c.question! }, c.id),
           ),
         resolve,
+        pauseMs,
       );
       reports.push({
         feature: 'assistant',
@@ -181,6 +192,7 @@ async function main() {
           return { answer: result.answer, toolsUsed: [] };
         },
         resolve,
+        pauseMs,
       );
       reports.push({
         feature: 'payroll_flag_explanation',
@@ -204,6 +216,7 @@ async function main() {
           };
         },
         resolve,
+        pauseMs,
       );
       reports.push({
         feature: 'bank_match_suggestion',
@@ -232,6 +245,7 @@ async function main() {
           };
         },
         resolve,
+        pauseMs,
       );
       reports.push({
         feature: 'cv_screening',
@@ -252,6 +266,7 @@ async function main() {
           return { answer: r.answer, toolsUsed: [] };
         },
         resolve,
+        pauseMs,
       );
       reports.push({
         feature: 'sales_assist',
@@ -272,6 +287,7 @@ async function main() {
           return { answer: r.answer, toolsUsed: [] };
         },
         resolve,
+        pauseMs,
       );
       reports.push({
         feature: 'review_draft',
@@ -301,6 +317,7 @@ async function main() {
           };
         },
         resolve,
+        pauseMs,
       );
       reports.push({
         feature: 'document_reader',

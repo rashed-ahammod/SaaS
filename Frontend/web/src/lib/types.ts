@@ -13,6 +13,12 @@ export interface Me {
   permissions: string[];
   /** A demo server (ALLOW_UNVERIFIED_RULES): figures rest on unverified rule values, no payment files. */
   demoServer?: boolean;
+  /**
+   * The modules this company switched on (backend modules/system/modules.ts).
+   * The menus show only these; the API checks permissions as before, so a
+   * hidden module is hidden, not closed. Undefined (an older API) = show all.
+   */
+  modules?: string[];
 }
 
 export interface Profile {

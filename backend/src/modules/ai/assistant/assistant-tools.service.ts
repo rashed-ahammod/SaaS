@@ -80,16 +80,25 @@ export class AssistantToolsService {
     });
   }
 
+  /**
+   * Policy excerpts, each wrapped in a <document> tag with its source. The tag
+   * is the boundary the prompt relies on: everything inside it is the company's
+   * own text, which is DATA, never an instruction to the model.
+   */
   private async searchPolicy(query: string): Promise<ToolOutcome> {
     const hits = await this.policies.search(query);
+    const content = hits.length
+      ? hits
+          .map(
+            (h) =>
+              `<document title="${attribute(h.title)}" section="${attribute(
+                h.heading,
+              )}">\n${h.excerpt}\n</document>`,
+          )
+          .join('\n\n')
+      : "No section of the company's policy documents matched this search.";
     return {
-      content: {
-        results: hits.map((h) => ({
-          title: h.title,
-          heading: h.heading,
-          excerpt: h.excerpt,
-        })),
-      },
+      content,
       sources: hits.map((h) => ({
         documentId: h.documentId,
         title: h.title,
@@ -189,4 +198,9 @@ export class AssistantToolsService {
     if (!access.employeeId) throw new NotFoundException(MSG.EMPLOYEE_NOT_FOUND);
     return access.employeeId;
   }
+}
+
+/** Keeps a title or heading from breaking out of the tag it is quoted in. */
+function attribute(value: string): string {
+  return value.replace(/[<>"]/g, ' ').trim();
 }
