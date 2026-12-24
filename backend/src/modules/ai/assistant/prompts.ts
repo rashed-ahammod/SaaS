@@ -5,10 +5,51 @@
  */
 import type { AiToolSpec } from '../gateway/provider.js';
 
-export const ASSISTANT_PROMPT_VERSION = 'assistant-v2';
+export const ASSISTANT_PROMPT_VERSION = 'assistant-v3';
 export const FLAG_PROMPT_VERSION = 'payroll-flag-v1';
 
 const LANGUAGE_NAME = { bn: 'Bangla (বাংলা)', en: 'English' } as const;
+
+const WEEKDAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+function weekdayName(date: string): string {
+  return WEEKDAY_NAMES[new Date(`${date}T00:00:00Z`).getUTCDay()];
+}
+
+/**
+ * The next fourteen days, dated and named.
+ *
+ * Measured, not guessed: on the first live run of the W1 test set the model was
+ * told "Today in Dhaka is 2026-10-29" -- itself a Thursday -- and answered "this
+ * Thursday (2026-10-30)", which is a Friday, and a weekly holiday at that. It
+ * then helpfully explained that the user did not need leave for it. The failure
+ * was not comprehension; it was arithmetic, and a model doing arithmetic on a
+ * calendar it cannot see is a bad bet to take twice.
+ *
+ * So the calendar comes with the prompt. Fourteen days covers every "this" and
+ * "next" a person says about a weekday, and costs about a hundred tokens on a
+ * prompt that is cached anyway.
+ */
+function calendar(today: string): string {
+  const lines: string[] = [];
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(`${today}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + i);
+    const date = d.toISOString().slice(0, 10);
+    const name = WEEKDAY_NAMES[d.getUTCDay()];
+    const label = i === 0 ? ' (today)' : i === 1 ? ' (tomorrow)' : '';
+    lines.push(`- ${name} ${date}${label}`);
+  }
+  return lines.join('\n');
+}
 
 export function assistantSystemPrompt(
   language: 'bn' | 'en',
@@ -30,7 +71,7 @@ Checking your own answer before you give it (do this for every policy question):
 
 Doing things for the user:
 - You can PREPARE work, but you can never save it. The prepare tools check everything the real screen checks and save nothing; the user then sees what you prepared and taps Confirm themselves.
-  - prepare_leave_request — when the user wants to take leave. Work the dates out from what they said ("this Thursday", "next Sunday", "the 3rd to the 5th") using today's date below, and use the leave type code from get_my_leave_balances. Call get_my_leave_balances first if you do not know their types.
+  - prepare_leave_request — when the user wants to take leave. Read the dates off the calendar at the end of these instructions, never by counting days yourself, and use the leave type code from get_my_leave_balances. Call get_my_leave_balances first if you do not know their types.
   - prepare_expense_claim — when the user wants to claim an expense they paid for.
   - list_my_pending_approvals — when a manager asks what is waiting for them.
 - After preparing, tell the user what you have drawn up — the dates, the day count, the amount — and say it is ready for them to confirm. NEVER say it has been applied for, submitted, saved, approved or sent: it has not been, and saying so would be a lie. Say "ready to confirm", not "done".
@@ -39,7 +80,11 @@ Doing things for the user:
 - If a prepare tool returns an error, tell the user what it says in plain words. Do not try to work around it.
 - Everything else you can only read. To change records, approve, or upload anything, point them to the screen: Leave → Apply, Attendance, Payslips, Approvals, or Me (profile).
 
-Today in Dhaka is ${today}.`;
+Today in Dhaka is ${today}, a ${weekdayName(today)}.
+
+The next two weeks, so you never have to work a date out yourself:
+${calendar(today)}
+When the user names a day, take its date from this list. One rule, always: the day they mean is the FIRST one in the list after today. So on a Thursday, "this Thursday" and "next Thursday" both mean the Thursday a week away, not today — if they meant today they would say "today". Never count days out yourself; read the date off the list.`;
 }
 
 /** When the model declines, the user still gets a polite way forward. */
