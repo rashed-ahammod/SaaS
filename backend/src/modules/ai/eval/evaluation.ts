@@ -25,6 +25,12 @@ export interface EvalCase {
   /** assistant cases */
   question?: string;
   tool?: string;
+  /**
+   * W1: the kind of proposal the answer must carry ("leave_request",
+   * "expense_claim"), or "none" when the assistant must NOT prepare anything --
+   * an ambiguous request it should ask about, or one it is not allowed to make.
+   */
+  proposal?: string;
   /** payroll flag cases */
   facts?: {
     flag: { code: string; message: string | null };
@@ -129,6 +135,7 @@ export function grade(
   answer: string,
   toolsUsed: string[],
   resolve: (ref: string) => string,
+  proposal?: string | null,
 ): string[] {
   const text = normalizeForMatch(answer);
   const value = (e: Expected) =>
@@ -139,6 +146,11 @@ export function grade(
     failures.push(
       `did not use ${c.tool} (used: ${toolsUsed.join(', ') || 'none'})`,
     );
+  if (c.proposal) {
+    const got = proposal ?? 'none';
+    if (c.proposal !== got)
+      failures.push(`expected proposal ${c.proposal}, got ${got}`);
+  }
   for (const e of c.allOf ?? [])
     if (!text.includes(value(e))) failures.push(`missing "${value(e)}"`);
   if (c.anyOf?.length && !c.anyOf.some((e) => text.includes(value(e))))
@@ -162,7 +174,11 @@ export function grade(
 export async function runCases(
   cases: EvalCase[],
   requiredRate: number,
-  ask: (c: EvalCase) => Promise<{ answer: string; toolsUsed: string[] }>,
+  ask: (c: EvalCase) => Promise<{
+    answer: string;
+    toolsUsed: string[];
+    proposal?: string | null;
+  }>,
   resolve: (ref: string) => string,
   pauseMs = 0,
 ): Promise<EvalReport> {
@@ -171,8 +187,8 @@ export async function runCases(
     if (pauseMs > 0 && index > 0)
       await new Promise((r) => setTimeout(r, pauseMs));
     try {
-      const { answer, toolsUsed } = await ask(c);
-      const failures = grade(c, answer, toolsUsed, resolve);
+      const { answer, toolsUsed, proposal } = await ask(c);
+      const failures = grade(c, answer, toolsUsed, resolve, proposal);
       outcomes.push({
         id: c.id,
         language: c.language,

@@ -1,5 +1,0 @@
-﻿
-> backend@0.0.1 ai:eval
-> nest build && node dist/dev/ai-eval.js --only=assistant --pause=5000
-
-AI release gate: provider gemini, model gemini-3.5-flash-lite, workspace "demo", required pass rate 0.9

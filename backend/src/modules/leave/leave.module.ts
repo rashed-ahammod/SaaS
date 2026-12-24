@@ -30,6 +30,6 @@ import { LeaveController } from './leave.controller.js';
   ],
   controllers: [LeaveTypesController, LeaveController],
   providers: [LeaveTypesService, LeaveLedgerService, LeaveRequestsService],
-  exports: [LeaveLedgerService],
+  exports: [LeaveLedgerService, LeaveRequestsService],
 })
 export class LeaveModule {}

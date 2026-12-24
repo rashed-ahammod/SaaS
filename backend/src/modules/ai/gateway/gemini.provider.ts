@@ -100,9 +100,9 @@ export class GeminiProvider implements AiProvider {
    */
   private async send(init: { body: string; signal?: AbortSignal }) {
     for (let attempt = 0; ; attempt += 1) {
-      const response = await fetch(
-        `${ENDPOINT}/${this.model}:generateContent`,
-        {
+      let response: Response;
+      try {
+        response = await fetch(`${ENDPOINT}/${this.model}:generateContent`, {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -111,8 +111,19 @@ export class GeminiProvider implements AiProvider {
           body: init.body,
           // the gateway owns the time limit
           signal: init.signal,
-        },
-      );
+        });
+      } catch (err) {
+        // The request never arrived: a dropped connection or a DNS hiccup,
+        // which fetch throws rather than returning. Worth one more try on a
+        // home connection -- unless the gateway's deadline is what stopped us,
+        // in which case retrying would be asking for the impossible.
+        if (init.signal?.aborted || attempt >= MAX_RETRIES) throw err;
+        this.logger.warn(
+          `gemini request failed (${(err as Error).message}), retrying in ${BACKOFF_MS[attempt]}ms`,
+        );
+        await sleep(BACKOFF_MS[attempt], init.signal);
+        continue;
+      }
       if (response.ok) return response;
 
       const text = await response.text().catch(() => '');

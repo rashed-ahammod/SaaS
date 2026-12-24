@@ -33,7 +33,12 @@ import { Clock } from '../../../platform/clock.js';
 import { todayInDhaka } from '../../../platform/dates/business-date.js';
 import { DatabaseService } from '../../../platform/db/database.service.js';
 import type { AiFeature } from '../../../platform/db/schema.js';
-import { MSG } from '../../../platform/i18n/messages.js';
+import {
+  isMessageKey,
+  type Language,
+  MSG,
+  translate,
+} from '../../../platform/i18n/messages.js';
 import { requestContext } from '../../../platform/tenancy/request-context.js';
 import { maskData, maskText } from './masking.js';
 import {
@@ -58,7 +63,17 @@ export const TIER_QUOTA: Record<'core' | 'business' | 'intelligent', number> = {
   intelligent: 3000,
 };
 
-const MAX_TURNS = 4;
+/**
+ * How many times the model may be called in one answer. The last round is given
+ * no tools, so it has to answer with what it has.
+ *
+ * Six, not four (W1): an answer that prepares something now needs
+ * search -> judge the excerpts -> search again -> prepare -> answer, and
+ * self-RAG spends a round on purpose. Four used to be enough because every tool
+ * only read. Raising it costs tokens on the hard questions only; the eval set
+ * is what says whether six is right.
+ */
+const MAX_TURNS = 6;
 const MAX_TOOL_RESULT_CHARS = 12_000;
 
 export type Unavailable =
@@ -75,9 +90,28 @@ export interface Source {
   heading: string;
 }
 
+/**
+ * Work the assistant has prepared but NOT done (W1).
+ *
+ * A "prepare" tool runs the same checks the real screen runs and saves nothing;
+ * what it returns travels back to the user as a card with a Confirm button.
+ * Confirming calls the ordinary endpoint with an idempotency key, through the
+ * ordinary permission check and approval chain -- the model never writes.
+ * `payload` is exactly the body that endpoint expects, so Confirm has nothing
+ * to re-derive and cannot drift from what the user was shown.
+ */
+export interface Proposal {
+  kind: 'leave_request' | 'expense_claim';
+  /** The request body the Confirm button posts, already validated. */
+  payload: Record<string, unknown>;
+  /** One line describing the proposal, for logs and for a card with no custom view. */
+  summary: string;
+}
+
 export interface ToolOutcome {
   content: unknown;
   sources?: Source[];
+  proposal?: Proposal;
 }
 
 export interface RunInput {
@@ -101,6 +135,8 @@ export interface RunResult {
   status: 'ok' | 'refused';
   answer: string;
   sources: Source[];
+  /** The last thing a prepare tool drew up, if the user asked for something (W1). */
+  proposal: Proposal | null;
   toolsUsed: string[];
   model: string;
 }
@@ -255,6 +291,10 @@ export class AiGatewayService {
     const tokens = { inputTokens: 0, outputTokens: 0 };
     const toolsUsed: string[] = [];
     const sources: Source[] = [];
+    // The latest proposal wins: if the model prepares twice in one answer (it
+    // corrected itself, or the user changed the dates mid-sentence), the card
+    // the user sees must be the one the final answer describes.
+    let proposal: Proposal | null = null;
     let model = provider.model;
 
     try {
@@ -289,6 +329,7 @@ export class AiGatewayService {
             status,
             answer,
             sources: uniqueSources(sources),
+            proposal,
             toolsUsed,
             model,
           };
@@ -307,6 +348,7 @@ export class AiGatewayService {
             if (!input.executeTool) throw new Error('no tools');
             const outcome = await input.executeTool(call);
             sources.push(...(outcome.sources ?? []));
+            if (outcome.proposal) proposal = outcome.proposal;
             // A tool that has already formatted its result (policy excerpts in
             // <document> tags) sends text; everything else sends JSON.
             const masked = maskData(outcome.content);
@@ -320,7 +362,9 @@ export class AiGatewayService {
           } catch (err) {
             results.push({
               callId: call.id,
-              content: JSON.stringify({ error: toolError(err) }),
+              content: JSON.stringify({
+                error: toolError(err, requestContext.get().language),
+              }),
               isError: true,
             });
           }
@@ -472,14 +516,29 @@ function uniqueSources(sources: Source[]): Source[] {
 }
 
 /** A tool failure as the model sees it: the reason, never a stack trace. */
-function toolError(err: unknown): string {
+/**
+ * What the model is told when a tool fails.
+ *
+ * "Not allowed" and "not found" stay deliberately bare: why a record is out of
+ * reach is not the model's business, and an explanation there would leak the
+ * shape of data the user may not see.
+ *
+ * A 400 is different. It is a business rule saying no -- the balance will not
+ * cover it, the date is a weekly holiday, that leave type is not open to this
+ * employee -- and the user has to hear which one, or the assistant can only
+ * shrug. Those messages are message KEYS, the same ones the Apply screen shows
+ * the user in their own language, so passing the translated text on shows them
+ * nothing a screen would not.
+ */
+function toolError(err: unknown, language: Language = 'en'): string {
   if (err instanceof HttpException) {
     const status = err.getStatus();
-    return status === 403
-      ? 'not allowed for this user'
-      : status === 404
-        ? 'not found'
-        : 'not available';
+    if (status === 403) return 'not allowed for this user';
+    if (status === 404) return 'not found';
+    if (status === 400) {
+      const message = err.message;
+      return isMessageKey(message) ? translate(message, language) : message;
+    }
   }
   return 'not available';
 }

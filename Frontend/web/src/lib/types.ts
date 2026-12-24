@@ -246,10 +246,23 @@ export interface AiStatus {
 }
 
 /** POST /ai/assistant */
+/**
+ * Work the assistant has drawn up but NOT saved (W1).
+ *
+ * `payload` is the body the ordinary endpoint expects, already checked by the
+ * server, so Confirm posts it as it stands. Nothing here has happened yet.
+ */
+export interface AiProposal {
+  kind: "leave_request" | "expense_claim";
+  payload: Record<string, unknown>;
+  summary: string;
+}
+
 export interface AssistantAnswer {
   interactionId: string;
   answer: string;
   refused: boolean;
+  proposal: AiProposal | null;
   sources: Array<{ title: string; heading: string }>;
   toolsUsed: string[];
   language: "bn" | "en";

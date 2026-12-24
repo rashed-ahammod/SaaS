@@ -1,11 +1,16 @@
 "use client";
 /**
- * The employee home (/home): today's attendance with the punch button, quick
- * actions, leave balances, the latest payslip, (for managers) how many requests
- * wait for approval, and the AI assistant when the company has it switched on
- * (hidden otherwise, WP11).
+ * The employee home (/home).
+ *
+ * W1 turned this around: the assistant is the front door now, so the first
+ * things on the screen are what needs the user ("2 requests waiting for you")
+ * and a box to type into. Everything that used to be first — today's
+ * attendance with the punch button, quick actions, leave balances, the latest
+ * payslip — is still here, below. The chat is hidden entirely when the company
+ * has not switched AI on (WP11), and then the old order is what is left.
  */
 import Link from "next/link";
+import { AssistantChat } from "@/components/assistant-chat";
 import { DayBadge } from "@/components/status";
 import {
   Alert,
@@ -138,6 +143,9 @@ export default function HomePage() {
           <Icon name="chevron-right" className="h-5 w-5 text-amber-700" />
         </Link>
       )}
+
+      {/* the front door: ask for anything, or have something drawn up (W1) */}
+      {ai.data?.assistant.available && <AssistantChat />}
 
       {/* today: the one thing most people open the app for */}
       <section className="rounded-3xl bg-emerald-700 p-5 text-white shadow-md">

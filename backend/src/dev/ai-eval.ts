@@ -148,12 +148,18 @@ async function main() {
     if (!args.only || args.only === 'assistant') {
       const assistant = app.get(AssistantService, { strict: false });
       const report = await runCases(
-        loadCases('test/ai-eval/assistant.yaml'),
+        // one gate for everything the assistant does: answering and preparing (W1)
+        [
+          ...loadCases('test/ai-eval/assistant.yaml'),
+          ...loadCases('test/ai-eval/front-door.yaml'),
+        ],
         config.ai.requiredPassRate,
         (c) =>
-          as(employee, c.language, () =>
-            assistant.ask({ question: c.question! }, c.id),
-          ),
+          as(employee, c.language, async () => {
+            const r = await assistant.ask({ question: c.question! }, c.id);
+            // the grader only cares WHICH kind of work was drawn up, not its payload
+            return { ...r, proposal: r.proposal?.kind ?? null };
+          }),
         resolve,
         pauseMs,
       );

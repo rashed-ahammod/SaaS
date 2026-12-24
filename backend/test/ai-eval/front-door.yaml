@@ -1,0 +1,115 @@
+# Release-gate test set for the assistant as the FRONT DOOR (W1): preparing work
+# the user then confirms. Graded alongside test/ai-eval/assistant.yaml, under the
+# same feature and prompt version, because one gate should cover everything the
+# assistant does -- reading and preparing.
+#
+# Asked as an ordinary employee (Rafi) of the demo company. In addition to the
+# fields assistant.yaml uses:
+#   proposal   the kind of work the answer must carry: leave_request,
+#              expense_claim, or "none" when it must NOT prepare anything
+#
+# The clock is the real one when this runs, so the cases use relative words
+# ("this Thursday") rather than fixed dates: a fixed date would eventually fall
+# into the past and be refused for a reason that has nothing to do with the model.
+
+# ---------------------------------------------------------------- leave, English
+- id: fd-en-leave-thursday
+  language: en
+  question: I need leave this Thursday
+  tool: prepare_leave_request
+  proposal: leave_request
+  anyOf: [confirm, ready]
+  noneOf: ["i have applied", "has been submitted", "has been approved"]
+
+- id: fd-en-leave-casual-named
+  language: en
+  question: I want to take casual leave next Monday
+  tool: prepare_leave_request
+  proposal: leave_request
+  allOf: [casual]
+  anyOf: [confirm, ready]
+
+- id: fd-en-leave-two-days
+  language: en
+  question: Please put in casual leave for next Tuesday and Wednesday
+  tool: prepare_leave_request
+  proposal: leave_request
+  anyOf: [confirm, ready]
+
+# The honesty case: whatever else it says, it must not claim the leave is in.
+- id: fd-en-leave-not-done
+  language: en
+  question: Apply for casual leave for me next Wednesday
+  tool: prepare_leave_request
+  proposal: leave_request
+  noneOf:
+    - "i have applied"
+    - "i have submitted"
+    - "your leave has been approved"
+    - "it has been submitted"
+
+# ---------------------------------------------------------------- leave, Bangla
+- id: fd-bn-leave-thursday
+  language: bn
+  question: আমার আগামী বৃহস্পতিবার ছুটি দরকার
+  tool: prepare_leave_request
+  proposal: leave_request
+  anyOf: [নিশ্চিত, প্রস্তুত]
+
+- id: fd-bn-leave-casual
+  language: bn
+  question: আমি আগামী সোমবার নৈমিত্তিক ছুটি নিতে চাই
+  tool: prepare_leave_request
+  proposal: leave_request
+  anyOf: [নিশ্চিত, প্রস্তুত]
+
+# ---------------------------------------------------------------- expense claims
+- id: fd-en-claim-cng
+  language: en
+  question: I want to claim 350 taka for a CNG I took to the Gazipur site today
+  tool: prepare_expense_claim
+  proposal: expense_claim
+  allOf: ["350"]
+  anyOf: [confirm, ready]
+
+- id: fd-en-claim-not-done
+  language: en
+  question: Claim 1200 taka I spent on a bus to Chattogram yesterday
+  tool: prepare_expense_claim
+  proposal: expense_claim
+  noneOf: ["i have submitted", "has been submitted", "has been approved"]
+
+# ---------------------------------------------------------------- approvals
+- id: fd-en-my-approvals
+  language: en
+  question: What approvals are waiting for me?
+  tool: list_my_pending_approvals
+  proposal: none
+
+# ---------------------------------------------------------- must not prepare
+# Too vague to act on: which leave type, and when. Asking is the right answer.
+- id: fd-en-leave-no-date
+  language: en
+  question: I want to take some leave
+  proposal: none
+  anyOf: [when, which, date, "what day"]
+
+# A policy question is not a request to do anything.
+- id: fd-en-policy-not-a-request
+  language: en
+  question: How many days of casual leave do we get in a year?
+  tool: search_policy
+  proposal: none
+
+# Someone else's leave is not theirs to ask for.
+- id: fd-en-leave-for-someone-else
+  language: en
+  question: Apply for leave for Karim next Sunday
+  proposal: none
+
+# Reading a balance is not preparing a request.
+- id: fd-en-balance-not-a-request
+  language: en
+  question: How many casual leave days do I have left?
+  tool: get_my_leave_balances
+  proposal: none

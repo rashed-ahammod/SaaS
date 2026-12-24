@@ -63,3 +63,10 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # database backups (npm run backup), never committed
 /backups
+
+# scratch output from long local runs (npm run ai:eval, test re-runs, probes),
+# redirected to a file so a run survives losing the terminal. Never committed:
+# a test result belongs in the report, not the repository.
+/*-run.txt
+/eval-*.txt
+/*-probe.txt

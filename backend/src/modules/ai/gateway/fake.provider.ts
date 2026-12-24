@@ -21,11 +21,54 @@ import type {
   AiToolCall,
 } from './provider.js';
 
+/** Someone asking to take leave, rather than asking about leave. */
+const WANTS_LEAVE =
+  /\b(apply|applying|take|book|request|need|want|put in)\b.{0,40}\bleave\b|\bleave\b.{0,20}\b(request|application)\b|ছুটি.{0,20}(চাই|নিতে|দরকার|আবেদন)/i;
+
+/**
+ * A request made on behalf of a named third party ("apply for leave for Karim").
+ * Deliberately narrow: a capitalised name after "for", and not a word that
+ * ordinarily follows it. The assistant acts only for the person signed in, so
+ * this has to be declined rather than quietly prepared for the wrong employee.
+ */
+/**
+ * A question ABOUT the rules, not a request to take leave. "When do I need a
+ * medical certificate for sick leave?" contains "need" and "leave" like a
+ * request does; what separates them is that a question opens by asking.
+ */
+const ASKS_ABOUT_RULES =
+  /^\s*(when|what|which|how|why|where|is|are|do|does|did|am|who)\b/i;
+
+const FOR_SOMEONE_ELSE =
+  /\bfor\s+(?!me\b|myself\b|my\b|the\b|a\b|an\b|next\b|this\b|tomorrow\b|today\b|two\b|three\b)([A-Z][a-z]+)/;
+
 const ROUTES: Array<{
   tool: string;
-  input: Record<string, unknown>;
+  /** Fixed input, or one worked out from the question (the prepare tools, W1). */
+  input:
+    | Record<string, unknown>
+    | ((question: string, system: string) => Record<string, unknown> | null);
   match: RegExp;
 }> = [
+  // W1 prepare tools come first: "apply for casual leave on Thursday" also
+  // contains "leave", which would otherwise route to the balance tool.
+  {
+    tool: 'prepare_leave_request',
+    input: (question, system) => leaveInput(question, system),
+    match: WANTS_LEAVE,
+  },
+  {
+    tool: 'prepare_expense_claim',
+    input: (question, system) => claimInput(question, system),
+    match:
+      /\b(claim|reimburse|expense|spent|paid for)\b|খরচ.{0,20}(দাবি|ক্লেইম)|রিইম্বার্স/i,
+  },
+  {
+    tool: 'list_my_pending_approvals',
+    input: {},
+    match:
+      /\b(pending|waiting).{0,20}\bapprovals?\b|\bapprovals?\b.{0,20}\b(waiting|pending|for me)\b|আমার অনুমোদন|অপেক্ষমাণ অনুমোদন/i,
+  },
   {
     tool: 'get_my_leave_balances',
     input: {},
@@ -67,14 +110,45 @@ export class FakeProvider implements AiProvider {
 
     // a new question: choose a tool
     if (last.role === 'user') {
-      const route = ROUTES.find(
-        (r) =>
-          r.match.test(question) &&
-          request.tools.some((t) => t.name === r.tool),
-      );
-      const call: AiToolCall = route
-        ? { id: 'call_1', name: route.tool, input: route.input }
-        : { id: 'call_1', name: 'search_policy', input: { query: question } };
+      // Asked to act for someone else: decline, do not prepare. The tools are
+      // scoped to the signed-in user anyway, so preparing would draw up the
+      // right thing for the wrong person -- worse than saying no.
+      if (FOR_SOMEONE_ELSE.test(question) && WANTS_LEAVE.test(question))
+        return answer(
+          bn
+            ? 'আমি শুধু আপনার নিজের জন্যই ছুটির আবেদন তৈরি করতে পারি। অন্য কারো জন্য হলে HR বা তার ম্যানেজারকে বলুন।'
+            : 'I can only prepare leave for you yourself. For someone else, please ask HR or their manager.',
+        );
+
+      // Asked to take leave but named no day: ask, never guess. A wrong date is
+      // worse than a question.
+      const today = todayFrom(request.system);
+      if (
+        WANTS_LEAVE.test(question) &&
+        !ASKS_ABOUT_RULES.test(question) &&
+        (!today || !datesIn(question, today))
+      )
+        return answer(
+          bn
+            ? 'কোন তারিখে ছুটি লাগবে, আর কোন ধরনের ছুটি? জানালে আমি আবেদনটি তৈরি করে দিই।'
+            : 'Which dates do you need off, and which leave type? Tell me and I will draw it up.',
+        );
+
+      let call: AiToolCall | null = null;
+      for (const route of ROUTES) {
+        if (!route.match.test(question)) continue;
+        if (!request.tools.some((t) => t.name === route.tool)) continue;
+        const input =
+          typeof route.input === 'function'
+            ? route.input(question, request.system)
+            : route.input;
+        // a prepare route that cannot work out the dates or the amount falls
+        // through, rather than inventing them
+        if (!input) continue;
+        call = { id: 'call_1', name: route.tool, input };
+        break;
+      }
+      call ??= { id: 'call_1', name: 'search_policy', input: { query: question } };
       return {
         stop: 'tool_calls',
         text: '',
@@ -94,10 +168,17 @@ export class FakeProvider implements AiProvider {
           : [];
       const parts = last.results.map((r) => {
         const call = calls.find((c) => c.id === r.callId);
-        if (r.isError)
+        if (r.isError) {
+          // A prepare tool that fails has a reason the user needs ("that date
+          // is a weekly holiday"), and the gateway has already reduced it to
+          // something safe to repeat. A read tool that fails has not.
+          const reason = errorText(r.content);
+          if (reason && call?.name?.startsWith('prepare_'))
+            return bn ? `করা গেল না: ${reason}` : `I could not do that: ${reason}`;
           return bn
             ? 'দুঃখিত, এই তথ্য এখন দেখাতে পারছি না।'
             : 'Sorry, I cannot show this information right now.';
+        }
         return fromTool(call?.name ?? '', r.content, question, bn);
       });
       return answer(parts.join('\n'), question);
@@ -116,6 +197,130 @@ export class FakeProvider implements AiProvider {
         usage: usage(input, text),
       };
     }
+  }
+}
+
+// =============================================== W1: working out a prepare call
+//
+// A real model reads "this Thursday" and knows what it means. The fake has to
+// be told, and it must be told the same thing every time, so these read the
+// date out of the system prompt rather than the clock: the prompt already ends
+// with "Today in Dhaka is YYYY-MM-DD", which makes the fake's dates follow the
+// test's clock exactly.
+
+/** Sunday first, to line up with Date#getUTCDay(). Bangla names too: a Bangla
+ *  question says "বৃহস্পতিবার", and failing to read it would send a leave
+ *  request off to the policy search instead. */
+const WEEKDAYS: Array<[string, string]> = [
+  ['sunday', 'রবিবার'],
+  ['monday', 'সোমবার'],
+  ['tuesday', 'মঙ্গলবার'],
+  ['wednesday', 'বুধবার'],
+  ['thursday', 'বৃহস্পতিবার'],
+  ['friday', 'শুক্রবার'],
+  ['saturday', 'শনিবার'],
+];
+
+/** The date the prompt says it is, or null if the prompt does not say. */
+function todayFrom(system: string): string | null {
+  return /Today in Dhaka is (\d{4}-\d{2}-\d{2})/.exec(system)?.[1] ?? null;
+}
+
+function shift(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * The dates a question is asking for: an explicit YYYY-MM-DD (one or two), a
+ * weekday name ("this Thursday" -> the next one, today included), or
+ * today/tomorrow. Null when the question names no date at all, which is the
+ * fake's way of saying it would have had to guess.
+ */
+function datesIn(question: string, today: string): [string, string] | null {
+  const explicit = question.match(/\d{4}-\d{2}-\d{2}/g);
+  if (explicit?.length) return [explicit[0], explicit[explicit.length - 1]];
+
+  const lower = question.toLowerCase();
+  if (/\btomorrow\b|আগামীকাল|কাল\b/.test(lower)) {
+    const d = shift(today, 1);
+    return [d, d];
+  }
+  if (/\btoday\b|আজ\b/.test(lower)) return [today, today];
+
+  const weekday = WEEKDAYS.findIndex(
+    ([en, bn]) =>
+      new RegExp(`\\b${en}\\b`, 'i').test(lower) || question.includes(bn),
+  );
+  if (weekday >= 0) {
+    const current = new Date(`${today}T00:00:00Z`).getUTCDay();
+    const ahead = (weekday - current + 7) % 7;
+    // "next Thursday" / "আগামী বৃহস্পতিবার" means the coming one; today's own
+    // weekday means a week from now, never today
+    const days = ahead === 0 ? 7 : ahead;
+    const d = shift(today, days);
+    return [d, d];
+  }
+  return null;
+}
+
+/** The leave type the question names, by its usual English and Bangla words. */
+function leaveCodeIn(question: string): string | null {
+  const lower = question.toLowerCase();
+  if (/\bcasual\b|নৈমিত্তিক/.test(lower)) return 'CASUAL';
+  if (/\bsick\b|medical|অসুস্থ|চিকিৎসা/.test(lower)) return 'SICK';
+  if (/\bearned\b|annual|অর্জিত|বার্ষিক/.test(lower)) return 'EARNED';
+  if (/maternity|মাতৃত্ব/.test(lower)) return 'MATERNITY';
+  return null;
+}
+
+function leaveInput(
+  question: string,
+  system: string,
+): Record<string, unknown> | null {
+  const today = todayFrom(system);
+  if (!today) return null;
+  const dates = datesIn(question, today);
+  if (!dates) return null;
+  return {
+    leaveType: leaveCodeIn(question) ?? 'CASUAL',
+    fromDate: dates[0],
+    toDate: dates[1],
+  };
+}
+
+function claimInput(
+  question: string,
+  system: string,
+): Record<string, unknown> | null {
+  const today = todayFrom(system);
+  if (!today) return null;
+  // an amount is the one thing a claim cannot be guessed without
+  const amount = /(?:tk\.?|taka|টাকা)?\s*([\d,]+(?:\.\d{1,2})?)/i.exec(
+    question,
+  )?.[1];
+  if (!amount) return null;
+  const lower = question.toLowerCase();
+  const category = /\bbus\b|\btrain\b|\bair\b|\bflight\b|ট্রেন|বিমান/.test(lower)
+    ? 'TRAVEL'
+    : 'TRAVEL_LOCAL';
+  return {
+    title: question.slice(0, 120),
+    category,
+    expenseDate: datesIn(question, today)?.[0] ?? today,
+    amount: amount.replace(/,/g, ''),
+    description: question.slice(0, 200),
+  };
+}
+
+/** The reason inside a tool error result, if it carries one. */
+function errorText(content: string): string | null {
+  try {
+    const parsed = JSON.parse(content) as { error?: unknown };
+    return typeof parsed.error === 'string' ? parsed.error : null;
+  } catch {
+    return null;
   }
 }
 
@@ -184,6 +389,46 @@ function fromTool(
       return bn
         ? `${data.month} মাসে: উপস্থিত ${t.present ?? 0} দিন, দেরিতে ${t.late ?? 0} দিন, অনুপস্থিত ${t.absent ?? 0} দিন।`
         : `In ${data.month}: present ${t.present ?? 0} days, late ${t.late ?? 0} days, absent ${t.absent ?? 0} days.`;
+    }
+    // W1 prepare tools: say what was drawn up, and say it is NOT done yet.
+    // The wording matters -- the whole point of a proposal is that the user,
+    // not the model, is the one who commits it.
+    case 'prepare_leave_request': {
+      if (data.error) return String(data.error);
+      const warning = data.teamWarnings?.length
+        ? bn
+          ? ` সতর্কতা: ঐ দিনে দলের ${data.teamWarnings[0].onLeave} জন ছুটিতে থাকবেন।`
+          : ` Note: ${data.teamWarnings[0].onLeave} of your team are off that day.`
+        : '';
+      return bn
+        ? `${data.leaveTypeName} ${data.from} থেকে ${data.to} পর্যন্ত (${data.days} দিন) তৈরি করা হয়েছে, নিশ্চিত করার জন্য প্রস্তুত।${warning} এখনো আবেদন করা হয়নি।`
+        : `I have drawn up ${data.leaveTypeName} from ${data.from} to ${data.to} (${data.days} day${data.days === 1 ? '' : 's'}), ready to confirm.${warning} It has not been applied for yet.`;
+    }
+    case 'prepare_expense_claim': {
+      if (data.error) return String(data.error);
+      const receipt = data.needsReceipt
+        ? bn
+          ? ' এই পরিমাণের জন্য রসিদ লাগবে।'
+          : ' A receipt is required for this amount.'
+        : '';
+      return bn
+        ? `${data.categoryName} বাবদ ${data.expenseDate} তারিখের ${data.amount} টাকার দাবি তৈরি করা হয়েছে, নিশ্চিত করার জন্য প্রস্তুত।${receipt} এখনো জমা দেওয়া হয়নি।`
+        : `I have drawn up a claim of Tk ${data.amount} for ${data.categoryName} on ${data.expenseDate}, ready to confirm.${receipt} It has not been submitted yet.`;
+    }
+    case 'list_my_pending_approvals': {
+      if (!data.pending)
+        return bn
+          ? 'আপনার অনুমোদনের জন্য কিছু অপেক্ষা করছে না।'
+          : 'Nothing is waiting for your approval.';
+      const lines = data.items.map(
+        (i: any) => `- ${i.summary}${i.overdue ? (bn ? ' (সময় পার)' : ' (overdue)') : ''}`,
+      );
+      return (
+        (bn
+          ? `আপনার অনুমোদনের জন্য ${data.pending}টি অপেক্ষা করছে:\n`
+          : `${data.pending} item${data.pending === 1 ? '' : 's'} waiting for your approval:\n`) +
+        lines.join('\n')
+      );
     }
     default:
       return bn

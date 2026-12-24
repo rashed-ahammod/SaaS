@@ -166,3 +166,89 @@ describe('fake provider', () => {
     ).rejects.toThrow();
   });
 });
+
+/**
+ * W1: the fake's front-door behaviour. A real model reads "this Thursday" and
+ * knows what it means; the fake has to be told, and these pin what it was told,
+ * because the offline test set and the integration tests both rest on it.
+ */
+describe('fake provider, preparing work (W1)', () => {
+  const provider = new FakeProvider();
+  // Thursday 15 Oct 2026, the clock the integration test fixes
+  const TODAY = 'Today in Dhaka is 2026-10-15.';
+  const ask = (text: string, language: 'bn' | 'en' = 'en'): AiCallRequest => ({
+    system: `You are the assistant. ${TODAY}`,
+    messages: [{ role: 'user', text }],
+    tools: ASSISTANT_TOOLS,
+    maxTokens: 1000,
+    language,
+    signal: new AbortController().signal,
+  });
+  const callOf = async (text: string, language: 'bn' | 'en' = 'en') => {
+    const result = await provider.call(ask(text, language));
+    return result.stop === 'tool_calls' ? result.toolCalls[0] : null;
+  };
+  const textOf = async (text: string, language: 'bn' | 'en' = 'en') =>
+    (await provider.call(ask(text, language))).text;
+
+  it.each([
+    ['I need leave this Thursday', 'prepare_leave_request'],
+    ['I want to take casual leave next Monday', 'prepare_leave_request'],
+    ['আমার আগামী বৃহস্পতিবার ছুটি দরকার', 'prepare_leave_request'],
+    ['আমি আগামী সোমবার নৈমিত্তিক ছুটি নিতে চাই', 'prepare_leave_request'],
+    [
+      'I want to claim 350 taka for a CNG today',
+      'prepare_expense_claim',
+    ],
+    ['What approvals are waiting for me?', 'list_my_pending_approvals'],
+  ])('routes "%s" to %s', async (question, tool) => {
+    expect((await callOf(question))?.name).toBe(tool);
+  });
+
+  it('a question ABOUT leave still goes to the policy search', async () => {
+    // "need" and "leave" in one sentence does not make it a request
+    expect(
+      (await callOf('When do I need a medical certificate for sick leave?'))
+        ?.name,
+    ).toBe('search_policy');
+  });
+
+  it.each([
+    // today is a Thursday, so "this Thursday" is the next one, never today
+    ['I need leave this Thursday', '2026-10-22'],
+    ['I need casual leave next Monday', '2026-10-19'],
+    ['I need leave tomorrow', '2026-10-16'],
+    ['I need casual leave on 2026-11-03', '2026-11-03'],
+    ['আমার আগামী বৃহস্পতিবার ছুটি দরকার', '2026-10-22'],
+  ])('reads the date in "%s" as %s', async (question, date) => {
+    expect((await callOf(question))?.input).toMatchObject({ fromDate: date });
+  });
+
+  it('reads the leave type the question names', async () => {
+    expect((await callOf('I need sick leave tomorrow'))?.input).toMatchObject({
+      leaveType: 'SICK',
+    });
+    expect(
+      (await callOf('I need earned leave tomorrow'))?.input,
+    ).toMatchObject({ leaveType: 'EARNED' });
+  });
+
+  it('asks which dates instead of guessing one', async () => {
+    const answer = await textOf('I want to take some leave');
+    expect(answer).toMatch(/which dates/i);
+    expect(await callOf('I want to take some leave')).toBeNull();
+  });
+
+  it('will not prepare leave for somebody else', async () => {
+    const answer = await textOf('Apply for leave for Karim next Sunday');
+    expect(answer).toMatch(/only prepare leave for you/i);
+    expect(await callOf('Apply for leave for Karim next Sunday')).toBeNull();
+  });
+
+  it('needs an amount before it will prepare a claim', async () => {
+    // "expense" with no figure in it: nothing to claim
+    expect((await callOf('I want to claim an expense'))?.name).not.toBe(
+      'prepare_expense_claim',
+    );
+  });
+});

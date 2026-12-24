@@ -106,7 +106,34 @@ fallback path on every build, the deployed demo runs the indexed one.
 **Modules shown:** People, Attendance, Leave, Approvals, Payroll, Finance (books, payables, VAT:
 the money rails). **Hidden:** CRM and Sales, Support, Hiring, Performance, Commissions, Gate screens.
 
-### W1 — Agent 1: Front door, typed chat (days 3–5; day 6 is a buffer)
+### W1 — Agent 1: Front door, typed chat (days 3–5; day 6 is a buffer) — built
+
+Built on 25 December 2026. Tests after it: **951 unit** (43 files) and **560
+integration** (46 files) on the backend, **69** on the web, lint and typecheck
+clean on both. The
+release gate for the new prompt version passes offline at **41/41** with the
+deterministic fakes.
+
+Four things are worth knowing because they changed the design, not just the code:
+
+- **A failing prepare tool now tells the user why.** `toolError` used to flatten
+  every failure to "not available", which is right for a read tool and useless
+  for a prepare tool: "the balance will not cover it", "that date is a weekly
+  holiday" and "that leave type is not open to you" are the whole answer. A 400
+  carries a message KEY, the same one the Apply screen shows, so the gateway now
+  translates it and passes it on. 403 and 404 stay bare, as they were.
+- **The assistant prepares only for the person asking.** The tools take the
+  employee from the signed-in context, never from the model, so acting for
+  someone else was never possible -- but the model would happily draw the thing
+  up *in the asker's own name*, which is worse than refusing. Both the prompt and
+  the fake now decline and point at HR.
+- **Ambiguity is a question, not a guess.** "I want to take some leave" names no
+  date; guessing one and showing a confident card is the failure mode this whole
+  design exists to avoid. The test set has cases for it.
+- **One gate covers reading and preparing.** `front-door.yaml` is loaded
+  alongside `assistant.yaml` under the same feature and prompt version, because a
+  gate that only proves the assistant can answer says nothing about whether it
+  can be trusted to prepare.
 
 The assistant stops being read-only and becomes the home screen.
 

@@ -289,9 +289,10 @@ describe('release gate: the fixed test sets (guide §16)', () => {
       loadCases('test/ai-eval/assistant.yaml'),
       0.9,
       (c) =>
-        as(rafi, c.language, () =>
-          assistant.ask({ question: c.question! }, c.id),
-        ),
+        as(rafi, c.language, async () => {
+          const r = await assistant.ask({ question: c.question! }, c.id);
+          return { ...r, proposal: r.proposal?.kind ?? null };
+        }),
       resolve,
     );
     const flags = app.get(FlagExplanationsService, { strict: false });

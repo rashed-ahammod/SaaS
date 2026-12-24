@@ -44,7 +44,8 @@ export default function ApplyLeavePage() {
 function ApplyLeave() {
   const { t, lang } = useI18n();
   const router = useRouter();
-  const resubmitId = useSearchParams().get("resubmit");
+  const params = useSearchParams();
+  const resubmitId = params.get("resubmit");
   const { profile } = useSession();
   const balances = useApi<{ balances: Balance[] }>("/me/leave-balances");
   const types = useApi<LeaveType[]>(
@@ -65,6 +66,30 @@ function ApplyLeave() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<"check" | "apply" | "upload" | null>(null);
+
+  /**
+   * Edit on the form, from a proposal the assistant drew up (W1). The query
+   * carries what it worked out, so the user lands on the ordinary form with the
+   * dates already in it and changes whatever it got wrong. Read once: after
+   * that the fields are the user's.
+   */
+  useEffect(() => {
+    if (resubmitId) return;
+    const type = params.get("type");
+    if (!type) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- copy the proposal into the form once */
+    setLeaveTypeId(type);
+    const from = params.get("from");
+    const to = params.get("to");
+    if (from) setFromDate(from);
+    if (to) setToDate(to);
+    const half = params.get("half");
+    if (half === "first_half" || half === "second_half") setHalfDay(half);
+    const why = params.get("reason");
+    if (why) setReason(why);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the query is read once, on arrival
+  }, []);
 
   // a returned request: start from what was asked
   useEffect(() => {

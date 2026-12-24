@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../../config/config.js';
+import { ApprovalsModule } from '../approvals/approvals.module.js';
 import { AttendanceModule } from '../attendance/attendance.module.js';
+import { ExpensesModule } from '../expenses/expenses.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { LeaveModule } from '../leave/leave.module.js';
 import { PayrollModule } from '../payroll/payroll.module.js';
@@ -34,7 +36,16 @@ import { PolicyDocumentsService } from './policies/policy-documents.service.js';
  * off, retrieval is keyword-only and everything still works - uploads included.
  */
 @Module({
-  imports: [IdentityModule, LeaveModule, PayrollModule, AttendanceModule],
+  imports: [
+    IdentityModule,
+    LeaveModule,
+    PayrollModule,
+    AttendanceModule,
+    // W1: the prepare tools and the approvals list call these services directly,
+    // exactly as the matching screens do
+    ExpensesModule,
+    ApprovalsModule,
+  ],
   controllers: [AiController, AiAdminController],
   providers: [
     DocumentReaderService,

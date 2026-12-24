@@ -26,5 +26,7 @@ import { ExpensesController } from './expenses.controller.js';
   ],
   controllers: [ExpensesController],
   providers: [ExpensesCommon, ExpenseClaimsService, EmployeeAdvancesService],
+  // the assistant's prepare_expense_claim tool reads the company's categories (W1)
+  exports: [ExpenseClaimsService],
 })
 export class ExpensesModule {}

@@ -5,8 +5,9 @@
  *   ask(dto)     one question (plus up to six earlier turns of the chat) -> an
  *                answer with its policy sources and an interaction id for feedback
  *
- * No actions in Phase 1: the tools only read, and the prompt sends the user to
- * the right screen when they want to do something.
+ * The tools read, or PREPARE (W1): a prepare tool runs the real screen's checks
+ * and saves nothing, so an answer can come back with a proposal the user
+ * confirms. Nothing here ever writes.
  */
 import { Injectable } from '@nestjs/common';
 import { Clock } from '../../../platform/clock.js';
@@ -88,6 +89,13 @@ export class AssistantService {
           ? REFUSAL_TEXT[language]
           : result.answer,
       refused: result.status === 'refused',
+      /**
+       * Work drawn up but not saved (W1). The card the app shows carries this
+       * payload straight to the ordinary endpoint when the user confirms, so
+       * what they confirm is exactly what the checks were run against. A
+       * refused answer never carries one.
+       */
+      proposal: result.status === 'refused' ? null : result.proposal,
       sources: result.sources.map((s) => ({
         title: s.title,
         heading: s.heading,
