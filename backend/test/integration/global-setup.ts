@@ -14,7 +14,7 @@ export default async function () {
   // the shipped Bangladesh rule pack (all values 'verify'), as the platform would publish it
   const owner = new DatabaseService(config, 'erp_owner');
   try {
-    for (const version of ['2026.1', '2026.2', '2026.3']) {
+    for (const version of ['2026.1', '2026.2', '2026.3', '2026.4']) {
       await publishRulePack(
         owner.kysely,
         JSON.parse(

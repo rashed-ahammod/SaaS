@@ -36,6 +36,11 @@ import { Money } from '../../platform/money/money.js';
 import { requestContext } from '../../platform/tenancy/request-context.js';
 import { AccessService } from '../identity/access/access.service.js';
 import type { AcceptRulePackDto } from './dto/rules.dto.js';
+import {
+  diffRulePacks,
+  type RuleChange,
+  type RuleValuePeriod,
+} from './rule-pack-diff.js';
 
 export interface ResolvedRule {
   key: string;
@@ -290,6 +295,68 @@ export class RulesService {
         ? `${unverified.length} rule(s) are not verified yet; they are refused in production until the compliance owner verifies them`
         : null,
     };
+  }
+
+  /**
+   * What changes if this company starts using `packId` from a date (W2).
+   *
+   * The comparison is against the pack the company is actually using on that
+   * date, not against the newest published version: an Admin two versions
+   * behind needs to see the whole distance they are about to travel, not the
+   * last hop of it.
+   */
+  async diffPack(packId: string, from?: string) {
+    const pack = await this.findPack(packId);
+    const onDate = from ? businessDate(from) : todayInDhaka();
+
+    let current: { packId: string; label: string } | null = null;
+    try {
+      current = await this.acceptedPackOn(onDate);
+    } catch {
+      current = null; // nothing accepted yet: everything reads as added
+    }
+    if (current?.packId === packId) {
+      return {
+        pack: `${pack.code} ${pack.version}`,
+        comparedWith: current.label,
+        from: onDate,
+        alreadyAccepted: true,
+        changes: [] as RuleChange[],
+      };
+    }
+
+    const [before, after] = await Promise.all([
+      current ? this.periodsOf(current.packId) : Promise.resolve([]),
+      this.periodsOf(packId),
+    ]);
+    return {
+      pack: `${pack.code} ${pack.version}`,
+      comparedWith: current?.label ?? null,
+      from: onDate,
+      alreadyAccepted: false,
+      changes: diffRulePacks(before, after, onDate),
+    };
+  }
+
+  /** Every value period of a pack, in the shape the pure diff takes. */
+  private async periodsOf(packId: string): Promise<RuleValuePeriod[]> {
+    const rows = await this.db.tx
+      .selectFrom('rule_values')
+      .selectAll()
+      .where('pack_id', '=', packId)
+      .orderBy('rule_key')
+      .orderBy('effective_from')
+      .execute();
+    return rows.map((r) => ({
+      key: r.rule_key,
+      valueType: r.value_type,
+      unit: r.unit,
+      value: r.value,
+      effectiveFrom: r.effective_from,
+      effectiveTo: r.effective_to,
+      descriptionEn: r.description_en,
+      descriptionBn: r.description_bn,
+    }));
   }
 
   /** All rules in force for this tenant on a date (default today). */

@@ -18,3 +18,10 @@ export class RulesOnDateQueryDto {
   @IsBusinessDate()
   date?: string;
 }
+
+/** GET /rule-packs/:packId/diff?from=2027-01-01 (default today) */
+export class RulePackDiffQueryDto {
+  @IsOptional()
+  @IsBusinessDate()
+  from?: string;
+}
