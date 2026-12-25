@@ -31,6 +31,7 @@ import {
   ASSISTANT_PROMPT_VERSION,
   FLAG_PROMPT_VERSION,
   LAW_UPDATE_PROMPT_VERSION,
+  ONBOARDING_PROMPT_VERSION,
 } from '../modules/ai/assistant/prompts.js';
 import {
   loadCases,
@@ -39,6 +40,7 @@ import {
 } from '../modules/ai/eval/evaluation.js';
 import { FlagExplanationsService } from '../modules/ai/explanations/flag-explanations.service.js';
 import { LawUpdateService } from '../modules/ai/explanations/law-update.service.js';
+import { OnboardingMappingService } from '../modules/ai/onboarding/onboarding-mapping.service.js';
 import { AiGatewayService } from '../modules/ai/gateway/ai-gateway.service.js';
 import {
   BANK_MATCH_PROMPT_VERSION,
@@ -230,6 +232,27 @@ async function main() {
       reports.push({
         feature: 'law_update_explanation',
         promptVersion: LAW_UPDATE_PROMPT_VERSION,
+        report,
+      });
+    }
+
+    if (!args.only || args.only === 'onboarding_mapping') {
+      const onboarding = app.get(OnboardingMappingService, { strict: false });
+      const report = await runCases(
+        loadCases('test/ai-eval/onboarding-mapping.yaml'),
+        config.ai.requiredPassRate,
+        async (c) => {
+          const result = await as(reviewer, c.language, () =>
+            onboarding.askFacts(c.onboarding!, `eval:${c.id}`, true),
+          );
+          return { answer: result.answer, toolsUsed: [] };
+        },
+        resolve,
+        pauseMs,
+      );
+      reports.push({
+        feature: 'onboarding_mapping',
+        promptVersion: ONBOARDING_PROMPT_VERSION,
         report,
       });
     }

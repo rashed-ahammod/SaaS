@@ -684,6 +684,15 @@ export const GROUPS: ScreenGroup[] = [
         next: ["approvals", "users"],
       },
       {
+        id: "onboarding",
+        href: "/portal/onboarding",
+        key: "ob.nav",
+        needs: ["data.import", "org.structure.manage"],
+        icon: "upload",
+        steps: 4,
+        next: ["employees", "migration"],
+      },
+      {
         id: "migration",
         href: "/portal/migration",
         key: "p.nav.migration",

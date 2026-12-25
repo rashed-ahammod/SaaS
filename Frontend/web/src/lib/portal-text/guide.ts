@@ -445,6 +445,16 @@ export const en = {
   "g.migration.s4":
     "Someone other than the uploader signs the batch off, and that sign-off is what makes the data official.",
 
+  "g.onboarding.purpose":
+    "Turn the staff list you already keep into employee records, without retyping it into our template first.",
+  "g.onboarding.s1":
+    "Upload your own spreadsheet. The first row must be the column headings; the names can be anything, in Bangla or English.",
+  "g.onboarding.s2":
+    "Check what we understood each column to be, and correct anything that is wrong. Nothing has been created yet.",
+  "g.onboarding.s3":
+    "See the branches, departments, designations and grades the file names and you do not have yet. Confirming creates them.",
+  "g.onboarding.s4":
+    "The file is checked row by row on the next screen, where you commit it or fix the rows it could not accept.",
   "g.lawUpdates.purpose":
     "New statutory rule values: what each one changes, what it would do to your payroll, and when you start using it.",
   "g.lawUpdates.s1":
@@ -958,6 +968,16 @@ export const bn: Record<GuideKey, string> = {
   "g.migration.s4":
     "আপলোডকারী ছাড়া অন্য কেউ ব্যাচে স্বাক্ষর দেন, আর সেই স্বাক্ষরেই তথ্য সরকারিভাবে গৃহীত হয়।",
 
+  "g.onboarding.purpose":
+    "আপনার কাছে যে কর্মী তালিকা আছে সেটিকেই কর্মীর রেকর্ডে পরিণত করুন, আগে আমাদের টেমপ্লেটে টাইপ করার দরকার নেই।",
+  "g.onboarding.s1":
+    "আপনার নিজের স্প্রেডশিট আপলোড করুন। প্রথম সারিতে কলামের শিরোনাম থাকতে হবে; নাম যা খুশি হতে পারে, বাংলা বা ইংরেজি।",
+  "g.onboarding.s2":
+    "প্রতিটি কলামকে আমরা কী বুঝেছি দেখে নিন, ভুল থাকলে ঠিক করুন। এখনো কিছুই তৈরি হয়নি।",
+  "g.onboarding.s3":
+    "ফাইলে থাকা যে শাখা, বিভাগ, পদবি ও গ্রেড আপনার এখনো নেই তা দেখুন। নিশ্চিত করলে সেগুলো তৈরি হবে।",
+  "g.onboarding.s4":
+    "পরের পর্দায় ফাইলটি সারি ধরে যাচাই হয়, সেখানেই কমিট করবেন বা যে সারিগুলো নেওয়া যায়নি তা ঠিক করবেন।",
   "g.lawUpdates.purpose":
     "সরকারি নিয়মের নতুন মান: কোনটি কী বদলাচ্ছে, আপনার বেতনে কী প্রভাব পড়বে, আর কবে থেকে ব্যবহার শুরু করবেন।",
   "g.lawUpdates.s1":

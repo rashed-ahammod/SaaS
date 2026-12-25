@@ -77,6 +77,47 @@ export const en = {
   "p.int.attempts": "Attempts",
   "p.int.error": "Last error",
   "p.int.channel": "Channel",
+  // onboarding from the company's own staff list (reshape plan W3)
+  "ob.title": "Import your staff list",
+  "ob.nav": "Staff list",
+  "ob.intro":
+    "Upload the spreadsheet you already keep. We read its column headings, show you what we understood, and create nothing until you confirm.",
+  "ob.upload": "The file",
+  "ob.file": "Staff list (.xlsx or .csv)",
+  "ob.fileHint":
+    "Your own file, with its own column names. The first row must be the headings.",
+  "ob.read": "Read the columns",
+  "ob.mapping": "What we understood",
+  "ob.mappingIntro":
+    "{n} people in the file. Change any column that is wrong, or set it to \u201cLeave out\u201d.",
+  "ob.noModel":
+    "The assistant is switched off, so these columns were matched by name alone. Check them, and set anything we could not place.",
+  "ob.theirColumn": "Your column",
+  "ob.ourColumn": "Goes to",
+  "ob.ignore": "Leave out",
+  "ob.numbered":
+    "The file has no staff numbers, so the rows will be numbered EMP-001, EMP-002 and so on.",
+  "ob.banglaNames":
+    "The file has Bangla names only, so the Bangla name will be used as the English one too. You can correct individual people afterwards.",
+  "ob.missingRequired":
+    "Nothing is mapped to these required columns yet: {keys}. Map them, or add them to the file and upload it again.",
+  "ob.newUnits": "Branches, departments, designations and grades",
+  "ob.newUnitsIntro":
+    "These names appear in the file and do not exist yet. Confirming creates them; a name you already use is matched instead of being created twice.",
+  "ob.noUnits": "Nothing new to create.",
+  "ob.unitKind": "Kind",
+  "ob.unitName": "Name",
+  "ob.kind.branch": "Branch",
+  "ob.kind.department": "Department",
+  "ob.kind.designation": "Designation",
+  "ob.kind.grade": "Grade",
+  "ob.confirm": "Confirm",
+  "ob.confirmIntro":
+    "This creates the units above and checks the file row by row. Nothing is saved to the employee records until you commit on the next screen.",
+  "ob.cutOver": "Cut-over date (1st of a month)",
+  "ob.cutOverHint":
+    "The day this system takes over. Joining dates must be on or before it.",
+  "ob.apply": "Confirm and check the file",
   // law updates (reshape plan W2)
   "lu.title": "Law updates",
   "lu.subtitle": "New statutory rule values, what they change, and what they cost",
@@ -211,6 +252,47 @@ export const bn: Record<AdminKey, string> = {
   "p.int.attempts": "চেষ্টা",
   "p.int.error": "শেষ ত্রুটি",
   "p.int.channel": "মাধ্যম",
+  // onboarding from the company's own staff list (reshape plan W3)
+  "ob.title": "আপনার কর্মী তালিকা আনুন",
+  "ob.nav": "কর্মী তালিকা",
+  "ob.intro":
+    "আপনার কাছে যে স্প্রেডশিট আছে সেটিই আপলোড করুন। আমরা কলামের শিরোনাম পড়ে কী বুঝলাম তা দেখাব; আপনি নিশ্চিত না করা পর্যন্ত কিছুই তৈরি হবে না।",
+  "ob.upload": "ফাইল",
+  "ob.file": "কর্মী তালিকা (.xlsx বা .csv)",
+  "ob.fileHint":
+    "আপনার নিজের ফাইল, নিজের কলামের নাম সহ। প্রথম সারিতে শিরোনাম থাকতে হবে।",
+  "ob.read": "কলামগুলো পড়ুন",
+  "ob.mapping": "আমরা যা বুঝলাম",
+  "ob.mappingIntro":
+    "ফাইলে {n} জন আছেন। কোনো কলাম ভুল হলে বদলে দিন, অথবা \u201cবাদ দিন\u201d করুন।",
+  "ob.noModel":
+    "সহকারী বন্ধ আছে, তাই কলামগুলো শুধু নাম মিলিয়ে বসানো হয়েছে। দেখে নিন, আর যা বসানো যায়নি তা ঠিক করে দিন।",
+  "ob.theirColumn": "আপনার কলাম",
+  "ob.ourColumn": "যেখানে যাবে",
+  "ob.ignore": "বাদ দিন",
+  "ob.numbered":
+    "ফাইলে কর্মী নম্বর নেই, তাই সারিগুলো EMP-001, EMP-002 এভাবে নম্বর পাবে।",
+  "ob.banglaNames":
+    "ফাইলে শুধু বাংলা নাম আছে, তাই বাংলা নামটিই ইংরেজি নাম হিসেবেও বসবে। পরে একজন একজন করে ঠিক করে নিতে পারবেন।",
+  "ob.missingRequired":
+    "এই আবশ্যক কলামগুলোতে এখনো কিছু বসানো হয়নি: {keys}। বসিয়ে দিন, অথবা ফাইলে যোগ করে আবার আপলোড করুন।",
+  "ob.newUnits": "শাখা, বিভাগ, পদবি ও গ্রেড",
+  "ob.newUnitsIntro":
+    "এই নামগুলো ফাইলে আছে কিন্তু এখনো সিস্টেমে নেই। নিশ্চিত করলে এগুলো তৈরি হবে; আগে থেকে থাকা নাম দুবার তৈরি না হয়ে মিলিয়ে নেওয়া হবে।",
+  "ob.noUnits": "নতুন কিছু তৈরি করার নেই।",
+  "ob.unitKind": "ধরন",
+  "ob.unitName": "নাম",
+  "ob.kind.branch": "শাখা",
+  "ob.kind.department": "বিভাগ",
+  "ob.kind.designation": "পদবি",
+  "ob.kind.grade": "গ্রেড",
+  "ob.confirm": "নিশ্চিত করুন",
+  "ob.confirmIntro":
+    "এতে উপরের ইউনিটগুলো তৈরি হবে এবং ফাইলটি সারি ধরে যাচাই হবে। পরের পর্দায় কমিট না করা পর্যন্ত কর্মীর তথ্য সংরক্ষিত হবে না।",
+  "ob.cutOver": "কাট-ওভার তারিখ (মাসের ১ তারিখ)",
+  "ob.cutOverHint":
+    "যেদিন থেকে এই সিস্টেম দায়িত্ব নিচ্ছে। যোগদানের তারিখ এর আগে বা সেদিনই হতে হবে।",
+  "ob.apply": "নিশ্চিত করে ফাইল যাচাই করুন",
   // law updates (reshape plan W2)
   "lu.title": "আইন হালনাগাদ",
   "lu.subtitle": "নতুন সরকারি নিয়মের মান, কী বদলাচ্ছে এবং খরচ কত",

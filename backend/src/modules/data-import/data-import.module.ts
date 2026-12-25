@@ -8,6 +8,7 @@ import { OrgModule } from '../org/org.module.js';
 import { PayrollModule } from '../payroll/payroll.module.js';
 import { DataImportController } from './data-import.controller.js';
 import { DataImportService } from './data-import.service.js';
+import { OnboardingService } from './onboarding.service.js';
 import { ReconciliationService } from './reconciliation.service.js';
 
 /**
@@ -15,6 +16,9 @@ import { ReconciliationService } from './reconciliation.service.js';
  * validation, dry run, one-transaction commit, rollback until sign-off, and the
  * go-live reconciliation report the customer signs. Records are created through
  * the owning modules' services.
+ * Onboarding (reshape plan W3): a company's own spreadsheet becomes a template
+ * file and goes through this same flow, so nothing about validation, dry run,
+ * commit or rollback is duplicated.
  * Owns tables: import_batches, import_rows, migration_signoffs.
  */
 @Module({
@@ -28,6 +32,6 @@ import { ReconciliationService } from './reconciliation.service.js';
     CrmModule,
   ],
   controllers: [DataImportController],
-  providers: [DataImportService, ReconciliationService],
+  providers: [DataImportService, ReconciliationService, OnboardingService],
 })
 export class DataImportModule {}

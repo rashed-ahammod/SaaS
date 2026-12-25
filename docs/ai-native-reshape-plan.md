@@ -245,9 +245,40 @@ The most original piece: when the law changes, the agent explains what changed a
 **Done when:** after publishing 2026.4, the Admin sees the explanation and exact impact, accepts,
 recalculates payroll, and the payslips match the impact shown.
 
-### W3 — Agent 2: Onboarding from any Excel (days 11–13)
+### W3 — Agent 2: Onboarding from any Excel (days 11–13) — built
 
 A company joins by uploading the staff list it already has.
+
+**What the first real sheet showed, and what changed because of it.** The plan's own example
+headings — `নাম`, `Dept`, `Joining` — do not import. Three of the `employees` template's seven
+required columns are missing from a sheet like that, and the fourth, `full_name_en`, is worse than
+missing: `নাম` is the Bangla word for "name" and a synonym table maps it to `full_name_bn`, so the
+English name stays empty and the file is refused. Refusing it is exactly the manual work this
+workstream exists to remove, so three things were decided rather than left to fail:
+
+- **A name column is read from its values, not its heading.** `নাম` over Latin text is the English
+  name; `Name` over Bangla text is the Bangla name. The matcher gets the column's real values —
+  it runs on the server and sends them nowhere — because the heading alone cannot say which column
+  it is (`header-mapping.ts`, `nameColumn`).
+- **A sheet of Bangla names carries that name into both columns.** A company that keeps no English
+  names has none to give, and a transliteration would be invention. The screen says so.
+- **A sheet with no staff numbers gets numbered** `EMP-001`, `EMP-002`, in the sheet's own order, so
+  re-uploading the same file produces the same codes and the import's duplicate check still works.
+
+Everything else required must come from the sheet. A joining date or a department this system
+invented would be a lie about the company, so those are refused with the column named.
+
+**The mapping needs no model to work.** The deterministic pass places the plan's example and a full
+ten-column sheet with nothing unmapped; the model is asked only about what is left over, and when
+the provider is off the screen says the columns were matched by name alone and asks the owner to
+check them. Sample values reach the model masked; the headings do not, because a column *called*
+`nid` is not personal data and dropping it — which the mask would do — is what made the model
+guess.
+
+**Hand-over, not a second import flow.** `apply` creates the org units, rewrites the sheet as the
+template, and gives it to `DataImportService.upload`. From there it is an ordinary migration:
+same per-row validation, same dry run, same one-transaction commit, same screen
+(`/portal/migration/:batchId`). Onboarding buys a mapping and nothing else.
 
 **Backend** (`backend/src/modules/data-import/` + `ai/`)
 - `POST /ai/onboarding/map` — reads the uploaded sheet's headers and **a few masked sample rows**
@@ -260,7 +291,12 @@ A company joins by uploading the staff list it already has.
 - Test set `test/ai-eval/onboarding-mapping.yaml`: messy English headers (e.g. "Dept", "Joining"), merged
   name columns, missing columns.
 - Sign-up: expose `identity/tenant-bootstrap.ts` as a sign-up endpoint behind an invite code
-  (no open public sign-up for now), rate-limited.
+  (no open public sign-up for now), rate-limited. Built as `POST /auth/sign-up`: the codes come from
+  `SIGNUP_INVITE_CODES`, so a server given none answers 404 — the endpoint is not merely guarded
+  there, it does not exist. Three an hour per IP, because a sign-up both writes a tenant and hashes
+  a password. The answer is a login's answer, so the browser is signed in and goes straight to the
+  upload. `GET /auth/sign-up` says whether this server takes sign-ups at all, so the page can say
+  "ask for an invite" instead of showing a form that cannot work.
 
 **Frontend**
 - Sign-up → company name → upload Excel → review mapping and new departments → Confirm →
@@ -268,6 +304,16 @@ A company joins by uploading the staff list it already has.
 
 **Done when:** a 30-row sheet with non-standard headers (e.g. "নাম", "Dept", "Joining") becomes a
 working company with employees in under five minutes, with no manual mapping in the happy path.
+
+**Measured.** `test/integration/onboarding.int-spec.ts` builds a 30-row Rangpur knitwear sheet as a
+real `.xlsx` — Bangla names, `নাম` / `Dept` / `Branch` / `পদবি` / `Grade` / `Joining` / `মোবাইল`,
+no staff numbers — and walks sign-up, map, apply, dry run and commit. Every column is placed with
+nothing unmapped, the dry run finds no errors, and 30 employees exist afterwards with 30 distinct
+codes. It runs in about nine seconds, not five minutes, and the whole file is 21 tests.
+
+Offline gate `onboarding_mapping (onboarding-v1)`: **10/10**. That measures the plumbing and the
+fake's reasoning from sample values, not the real model's — the real-model run is the gate that
+counts, as in W1 and W2.
 
 ### W4 — Agent 4: Operations briefs (day 14)
 

@@ -34,6 +34,15 @@ import { OrgLookupService } from './org-lookup.service.js';
     GradesService,
     OrgLookupService,
   ],
-  exports: [OrgLookupService],
+  // the create services are exported for onboarding (reshape plan W3), which
+  // creates the org units a company's own spreadsheet names through them
+  // rather than inserting rows of its own
+  exports: [
+    OrgLookupService,
+    BranchesService,
+    DepartmentsService,
+    DesignationsService,
+    GradesService,
+  ],
 })
 export class OrgModule {}

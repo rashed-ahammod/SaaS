@@ -13,10 +13,19 @@ import { allRoutes } from './routes.js';
  */
 const TIMEOUT = 180_000;
 
-/** Routes that are public on purpose. */
+/**
+ * Routes that are public on purpose. Adding one is a decision, not a detail:
+ * write down here why it cannot be guarded.
+ */
 const PUBLIC_ROUTES = new Set([
   'POST /auth/login',
   'POST /auth/mfa/verify',
+  // Sign-up creates the first user of a workspace that does not exist yet, so
+  // there is nobody to authenticate as (reshape plan W3). It is guarded in two
+  // other ways instead: an invite code from SIGNUP_INVITE_CODES, without which
+  // the route answers 404, and three attempts an hour per IP.
+  'GET /auth/sign-up',
+  'POST /auth/sign-up',
   'GET /health',
   'GET /health/ready',
 ]);

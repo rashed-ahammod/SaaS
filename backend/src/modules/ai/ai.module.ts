@@ -18,6 +18,7 @@ import { AssistantToolsService } from './assistant/assistant-tools.service.js';
 import { AssistantService } from './assistant/assistant.service.js';
 import { FlagExplanationsService } from './explanations/flag-explanations.service.js';
 import { LawUpdateService } from './explanations/law-update.service.js';
+import { OnboardingMappingService } from './onboarding/onboarding-mapping.service.js';
 import { AiGatewayService } from './gateway/ai-gateway.service.js';
 import { AnthropicProvider } from './gateway/anthropic.provider.js';
 import { FakeProvider } from './gateway/fake.provider.js';
@@ -88,6 +89,7 @@ import { PolicyDocumentsService } from './policies/policy-documents.service.js';
     AssistantService,
     FlagExplanationsService,
     LawUpdateService,
+    OnboardingMappingService,
     AiAdminService,
   ],
   exports: [

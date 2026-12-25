@@ -77,6 +77,22 @@ const en = {
   "login.rememberDevice": "Remember this device for 30 days",
   "login.rememberDeviceHint":
     "On this device only the password will be asked next time. High-risk actions still ask for a code. Do not tick this on a shared computer.",
+  "su.title": "Open a workspace",
+  "su.intro":
+    "Start with the staff list you already keep. Upload it on the next screen and we will read the columns for you.",
+  "su.closed":
+    "This server is not taking new sign-ups. Ask for an invite code, or sign in if you already have a workspace.",
+  "su.inviteCode": "Invite code",
+  "su.inviteCodeHint": "Sent to you with your invitation",
+  "su.companyName": "Company name",
+  "su.workspace": "Company code",
+  "su.workspaceHint": "Everyone types this when signing in. Lower case, no spaces.",
+  "su.email": "Your e-mail address",
+  "su.password": "Password",
+  "su.passwordHint": "At least 10 characters",
+  "su.submit": "Open the workspace",
+  "su.haveAccount": "Already have a workspace?",
+  "su.signIn": "Sign in",
   "home.hello": "Hello, {name}",
   "home.today": "Today",
   "home.punchNow": "Punch in / out",
@@ -361,6 +377,23 @@ const bn: Record<MessageKey, string> = {
   "login.rememberDevice": "এই ডিভাইসটি ৩০ দিন মনে রাখুন",
   "login.rememberDeviceHint":
     "এই ডিভাইসে পরেরবার শুধু পাসওয়ার্ড লাগবে। ঝুঁকিপূর্ণ কাজে তখনও কোড চাওয়া হবে। অন্যের বা সবার ব্যবহারের কম্পিউটারে এটি টিক দেবেন না।",
+  "su.title": "নতুন ওয়ার্কস্পেস খুলুন",
+  "su.intro":
+    "আপনার কাছে যে কর্মী তালিকা আছে তা দিয়েই শুরু করুন। পরের পর্দায় আপলোড করুন, আমরা কলামগুলো পড়ে নেব।",
+  "su.closed":
+    "এই সার্ভারে নতুন সাইন-আপ নেওয়া হচ্ছে না। একটি আমন্ত্রণ কোড চেয়ে নিন, অথবা ওয়ার্কস্পেস থাকলে সাইন ইন করুন।",
+  "su.inviteCode": "আমন্ত্রণ কোড",
+  "su.inviteCodeHint": "আমন্ত্রণের সঙ্গে আপনাকে পাঠানো হয়েছে",
+  "su.companyName": "প্রতিষ্ঠানের নাম",
+  "su.workspace": "কোম্পানি কোড",
+  "su.workspaceHint":
+    "সাইন ইনের সময় সবাই এটি লিখবে। ছোট হাতের অক্ষর, ফাঁকা জায়গা নয়।",
+  "su.email": "আপনার ই-মেইল ঠিকানা",
+  "su.password": "পাসওয়ার্ড",
+  "su.passwordHint": "অন্তত ১০ অক্ষর",
+  "su.submit": "ওয়ার্কস্পেস খুলুন",
+  "su.haveAccount": "আগে থেকেই ওয়ার্কস্পেস আছে?",
+  "su.signIn": "সাইন ইন",
   "home.hello": "আসসালামু আলাইকুম, {name}",
   "home.today": "আজ",
   "home.punchNow": "পাঞ্চ ইন / আউট",

@@ -7,6 +7,7 @@ import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { TrustedDevicesService } from './trusted-devices.service.js';
 import { ServiceKeyGuard } from './service-key.guard.js';
+import { SignUpService } from './sign-up.service.js';
 import { TokenService } from './token.service.js';
 import { UserDirectory } from './user-directory.service.js';
 
@@ -28,6 +29,7 @@ import { UserDirectory } from './user-directory.service.js';
   controllers: [AuthController],
   providers: [
     AuthService,
+    SignUpService,
     TokenService,
     TrustedDevicesService,
     AuthGuard,

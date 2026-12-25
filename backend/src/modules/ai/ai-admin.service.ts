@@ -54,6 +54,7 @@ export class AiAdminService {
       reviewDraftEnabled: row?.review_draft_enabled ?? true,
       salesAssistEnabled: row?.sales_assist_enabled ?? true,
       lawUpdateEnabled: row?.law_update_enabled ?? true,
+      onboardingEnabled: row?.onboarding_enabled ?? true,
       monthlyQuota: row?.monthly_quota ?? TIER_QUOTA[tenant.plan_tier],
       extraCredits: row?.extra_credits ?? 0,
       updatedAt: row?.updated_at ?? null,
@@ -76,6 +77,7 @@ export class AiAdminService {
       review_draft_enabled: dto.reviewDraftEnabled ?? before.reviewDraftEnabled,
       sales_assist_enabled: dto.salesAssistEnabled ?? before.salesAssistEnabled,
       law_update_enabled: dto.lawUpdateEnabled ?? before.lawUpdateEnabled,
+      onboarding_enabled: dto.onboardingEnabled ?? before.onboardingEnabled,
       updated_by: requestContext.get().userId ?? null,
       updated_at: this.clock.now(),
     };
@@ -99,6 +101,7 @@ export class AiAdminService {
         reviewDraftEnabled: before.reviewDraftEnabled,
         salesAssistEnabled: before.salesAssistEnabled,
         lawUpdateEnabled: before.lawUpdateEnabled,
+        onboardingEnabled: before.onboardingEnabled,
       },
       after: {
         enabled: values.enabled,
@@ -110,6 +113,7 @@ export class AiAdminService {
         reviewDraftEnabled: values.review_draft_enabled,
         salesAssistEnabled: values.sales_assist_enabled,
         lawUpdateEnabled: values.law_update_enabled,
+        onboardingEnabled: values.onboarding_enabled,
       },
     });
     return this.settings();

@@ -1,6 +1,7 @@
 /**
  * Routes (base URL http://localhost:3000):
  *
+ *   POST /auth/sign-up      public   { inviteCode, workspace, companyName, email, password }
  *   POST /auth/login        public   { workspace, login, password }
  *   POST /auth/mfa/verify   public   { mfaToken, code }
  *   GET  /auth/me           token    the user, linked employee and roles
@@ -29,10 +30,38 @@ import { AllowWithoutMfa, AnyAuthenticated } from './access/decorators.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { EnableMfaDto, LoginDto, VerifyMfaDto } from './dto/auth.dto.js';
+import { SignUpDto } from './dto/sign-up.dto.js';
+import { SignUpService } from './sign-up.service.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly signUpService: SignUpService,
+  ) {}
+
+  /**
+   * GET /auth/sign-up  - whether this server offers sign-up at all, so the page
+   * can say "ask for an invite" instead of showing a form that cannot work.
+   */
+  @Get('sign-up')
+  signUpOpen() {
+    return { open: this.signUpService.open };
+  }
+
+  /**
+   * POST /auth/sign-up  - open a new workspace with an invite code (public).
+   *
+   * Three an hour per IP: a real company signs up once, and a sign-up both
+   * writes a tenant and hashes a password, so this is the one public route
+   * where a flood costs the server real work.
+   */
+  @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
+  @Post('sign-up')
+  @HttpCode(201)
+  signUp(@Body() dto: SignUpDto, @Req() req: Request) {
+    return this.signUpService.signUp(dto, clientInfo(req));
+  }
 
   // POST /auth/login  — sign in (public, max 10 attempts per minute per IP)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })

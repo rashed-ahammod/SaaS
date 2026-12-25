@@ -198,3 +198,48 @@ export interface PortalOverview {
     href: string;
   }>;
 }
+
+/**
+ * Onboarding from a company's own spreadsheet (reshape plan W3).
+ * POST /ai/onboarding/map reads the sheet and proposes a column mapping.
+ */
+export interface OnboardingMapping {
+  /** normalized header -> employees template column */
+  mapping: Record<string, string>;
+  /** headers nobody could place; the owner decides */
+  unmapped: string[];
+  /** normalized header -> the heading as the sheet writes it */
+  headings: Record<string, string>;
+  /** required template columns still unmatched: the sheet cannot import yet */
+  missingRequired: string[];
+  /** every template column with nothing matched to it */
+  missing: string[];
+  rows: number;
+  /** the sheet has no staff numbers, so the rows will be numbered */
+  numberedRows: boolean;
+  /** only Bangla names: the Bangla name serves as the English one too */
+  banglaNameOnly: boolean;
+  newOrgUnits: {
+    branches: string[];
+    departments: string[];
+    designations: string[];
+    grades: string[];
+  };
+  /** false when the model was not asked (provider off, or nothing to ask) */
+  modelUsed: boolean;
+}
+
+/** POST /companies/:id/onboarding/apply */
+export interface OnboardingApplied {
+  numberedRows: boolean;
+  banglaNameOnly: boolean;
+  created: number;
+  reused: number;
+  orgUnits: Array<{
+    kind: "branch" | "department" | "designation" | "grade";
+    name: string;
+    code: string;
+    created: boolean;
+  }>;
+  batch: Batch;
+}

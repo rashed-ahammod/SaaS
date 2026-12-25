@@ -92,6 +92,15 @@ export interface EvalCase {
       taxDelta: string;
     }>;
   };
+  /**
+   * Onboarding column-mapping cases (W3): the headers the deterministic pass
+   * could not place, with their masked samples, and the template columns still
+   * unclaimed -- exactly what the agent is given. Graded on the JSON mapping.
+   */
+  onboarding?: {
+    headersToMatch: Array<{ header: string; samples: string[] }>;
+    templateColumns: Array<{ key: string; means: string; required: boolean }>;
+  };
   /** bank match cases (graded on "choice: <key or none>") */
   bankFacts?: BankMatchFacts;
   /** document reader cases: a sample file and what it is (graded on the fields read, as JSON) */
@@ -176,7 +185,8 @@ export function loadCases(file: string): EvalCase[] {
       !c.cv &&
       !c.review &&
       !c.assist &&
-      !c.lawUpdate
+      !c.lawUpdate &&
+      !c.onboarding
     )
       throw new Error(`Test case ${c.id} has neither a question nor facts`);
     if (c.cv && !c.post)

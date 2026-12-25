@@ -8,7 +8,14 @@ import type { TemplateDef } from './templates.js';
 export const MAX_IMPORT_ROWS = 5000;
 
 export interface Sheet {
+  /** Column names normalized ("Joining Date " -> "joining_date"); the cell keys. */
   headers: string[];
+  /**
+   * Normalized name -> the heading exactly as the file writes it. Onboarding
+   * shows a company its own spelling on the review screen; nothing else needs
+   * it, because every other screen uses the template's own column names.
+   */
+  headings: Record<string, string>;
   rows: Array<{ rowNo: number; cells: Record<string, string> }>;
 }
 
@@ -29,8 +36,13 @@ export async function readSheet(
     ? await readXlsx(content)
     : parseCsv(content.toString('utf8').replace(/^﻿/, ''));
   const [header, ...body] = grid;
-  if (!header) return { headers: [], rows: [] };
+  if (!header) return { headers: [], headings: {}, rows: [] };
   const headers = header.map((h) => normalizeHeader(h.value));
+  const headings: Record<string, string> = {};
+  header.forEach((h, i) => {
+    const key = headers[i];
+    if (key && !(key in headings)) headings[key] = h.value.trim();
+  });
   const rows: Sheet['rows'] = [];
   for (const line of body) {
     if (line.every((c) => c.value.trim() === '')) continue;
@@ -40,7 +52,7 @@ export async function readSheet(
     });
     rows.push({ rowNo: line[0]?.rowNo ?? 0, cells });
   }
-  return { headers: headers.filter(Boolean), rows };
+  return { headers: headers.filter(Boolean), headings, rows };
 }
 
 type Cell = { value: string; rowNo: number };

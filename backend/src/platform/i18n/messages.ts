@@ -25,6 +25,8 @@ export const MSG = {
   AUTH_STEP_UP_REQUIRED: 'AUTH_STEP_UP_REQUIRED',
   USER_NOT_FOUND: 'USER_NOT_FOUND',
   TRUSTED_DEVICE_NOT_FOUND: 'TRUSTED_DEVICE_NOT_FOUND',
+  SIGNUP_INVITE_INVALID: 'SIGNUP_INVITE_INVALID',
+  SIGNUP_WORKSPACE_TAKEN: 'SIGNUP_WORKSPACE_TAKEN',
   // data
   DUPLICATE_VALUE: 'DUPLICATE_VALUE',
   REFERENCE_NOT_FOUND: 'REFERENCE_NOT_FOUND',
@@ -777,6 +779,8 @@ const en: Record<MessageKey, string> = {
   AUTH_MFA_ALREADY_ENABLED: 'Two-factor authentication is already enabled.',
   AUTH_STEP_UP_REQUIRED: 'Enter your verification code to confirm this action.',
   USER_NOT_FOUND: 'User not found.',
+  SIGNUP_INVITE_INVALID: 'That invite code is not valid.',
+  SIGNUP_WORKSPACE_TAKEN: 'That workspace name is already taken.',
   TRUSTED_DEVICE_NOT_FOUND: 'That device is not on your list.',
   IDEMPOTENCY_KEY_REQUIRED:
     'Idempotency-Key header is required for this request.',
@@ -1241,6 +1245,8 @@ const bn: Record<MessageKey, string> = {
   AUTH_MFA_ALREADY_ENABLED: 'টু-ফ্যাক্টর যাচাইকরণ আগেই চালু আছে।',
   AUTH_STEP_UP_REQUIRED: 'এই কাজটি নিশ্চিত করতে আপনার যাচাইকরণ কোড দিন।',
   USER_NOT_FOUND: 'ব্যবহারকারী পাওয়া যায়নি।',
+  SIGNUP_INVITE_INVALID: 'এই আমন্ত্রণ কোডটি সঠিক নয়।',
+  SIGNUP_WORKSPACE_TAKEN: 'এই ওয়ার্কস্পেস নামটি আগেই নেওয়া হয়েছে।',
   TRUSTED_DEVICE_NOT_FOUND: 'এই ডিভাইসটি আপনার তালিকায় নেই।',
   IDEMPOTENCY_KEY_REQUIRED: 'এই অনুরোধের জন্য Idempotency-Key হেডার প্রয়োজন।',
   IDEMPOTENCY_KEY_REUSED:

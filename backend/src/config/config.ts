@@ -142,6 +142,12 @@ const envSchema = z.object({
   // Never on a server that pays a real company.
   ALLOW_UNVERIFIED_RULES: z.enum(['true', 'false']).default('false'),
 
+  // Invite codes that may open a new workspace through POST /sign-up, comma
+  // separated. Empty (the default) means the endpoint is off and answers 404:
+  // there is no open public sign-up, by decision, so a server that has not been
+  // given codes has no way in. Give the demo server one code and hand it out.
+  SIGNUP_INVITE_CODES: z.string().default(''),
+
   // Run the scheduled jobs (src/jobs.ts) inside the API process instead of a
   // worker of its own. For a host whose free plan offers one web service only.
   // ONE API instance only: two would run every job twice.
@@ -292,6 +298,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
      * Outside production they are allowed anyway; this flag is what matters there.
      */
     allowUnverifiedRules: e.ALLOW_UNVERIFIED_RULES === 'true',
+    /**
+     * Invite codes that may open a workspace through POST /sign-up. Empty
+     * means no self-service sign-up at all on this server.
+     */
+    signupInviteCodes: e.SIGNUP_INVITE_CODES.split(',')
+      .map((c) => c.trim())
+      .filter((c) => c.length > 0),
     /** Scheduled jobs run in this process, with no worker of its own. */
     runJobsInApi: e.RUN_JOBS_IN_API === 'true',
     /** Apply pending migrations at start, before the port is opened. */

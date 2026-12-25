@@ -4,6 +4,7 @@
  * 6-digit code when two-step verification is on.
  */
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Alert, Button, Card, Field, Input } from "@/components/ui";
@@ -183,6 +184,11 @@ function LoginForm() {
             <Button type="submit" busy={busy} className="w-full">
               {t("login.submit")}
             </Button>
+            <p className="mt-4 text-center text-sm text-slate-600">
+              <Link className="font-medium underline" href="/sign-up">
+                {t("su.title")}
+              </Link>
+            </p>
           </form>
         )}
       </Card>

@@ -4,6 +4,7 @@
  *   GET   /imports/templates                              the seven templates and their columns (load in this order)
  *   GET   /imports/templates/:entity?format=xlsx|csv      download a template
  *   POST  /companies/:companyId/imports                   multipart/form-data: file, entity, cutOverDate  -> validated batch
+ *   POST  /companies/:companyId/onboarding/apply          multipart/form-data: file, mapping, cutOverDate  -> org units + the same batch
  *   GET   /companies/:companyId/imports                   batches
  *   GET   /imports/:batchId                               batch with every row and its errors
  *   POST  /imports/:batchId/rows/:rowNo/skip              { reason }
@@ -42,6 +43,8 @@ import {
   TemplateQueryDto,
   UploadImportDto,
 } from './dto/data-import.dto.js';
+import { ApplyOnboardingDto } from './dto/onboarding.dto.js';
+import { OnboardingService } from './onboarding.service.js';
 import { ReconciliationService } from './reconciliation.service.js';
 import { templateCsv, templateXlsx } from './spreadsheet.js';
 import { TEMPLATES, templateOf } from './templates.js';
@@ -54,6 +57,7 @@ export class DataImportController {
   constructor(
     private readonly dataImportService: DataImportService,
     private readonly reconciliationService: ReconciliationService,
+    private readonly onboardingService: OnboardingService,
   ) {}
 
   // GET /imports/templates
@@ -84,6 +88,25 @@ export class DataImportController {
       type: XLSX,
       disposition: `attachment; filename="${t.order}-${t.entity}.xlsx"`,
     });
+  }
+
+  // POST /companies/:companyId/onboarding/apply
+  // The company's own sheet, with the mapping its owner confirmed: creates the
+  // org units it names, then hands a template file to the ordinary import flow.
+  @UseGuards(AuthGuard)
+  @RequirePermission('data.import')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_IMPORT_BYTES, files: 1 },
+    }),
+  )
+  @Post('companies/:companyId/onboarding/apply')
+  applyOnboarding(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body() dto: ApplyOnboardingDto,
+  ) {
+    return this.onboardingService.apply(companyId, file, dto);
   }
 
   // POST /companies/:companyId/imports

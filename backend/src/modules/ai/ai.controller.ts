@@ -12,6 +12,9 @@
  *   Admins deciding on a new rule pack (rules.view):
  *     POST /ai/rule-packs/:packId/explain?from=      what this law change means and what it costs
  *
+ *   Onboarding a company from its own staff list (data.import):
+ *     POST /ai/onboarding/map                        multipart "file"  -> column mapping + the org units it names
+ *
  *   Bills and receipts (payables.manage, or an employee's own claims):
  *     POST /ai/document-reader                       multipart "file" + { kind: bill | receipt, companyId? }  -> fields to check
  *
@@ -20,6 +23,7 @@
  * the business data, and a repeated question is simply asked again.
  */
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -48,6 +52,10 @@ import {
 import { AskAssistantDto, DocumentReadDto, FeedbackDto } from './dto/ai.dto.js';
 import { FlagExplanationsService } from './explanations/flag-explanations.service.js';
 import { LawUpdateService } from './explanations/law-update.service.js';
+import {
+  MAX_ONBOARDING_BYTES,
+  OnboardingMappingService,
+} from './onboarding/onboarding-mapping.service.js';
 import { AiGatewayService } from './gateway/ai-gateway.service.js';
 import { RulePackDiffQueryDto } from '../rules/dto/rules.dto.js';
 
@@ -59,6 +67,7 @@ export class AiController {
     private readonly aiGatewayService: AiGatewayService,
     private readonly documentReaderService: DocumentReaderService,
     private readonly lawUpdateService: LawUpdateService,
+    private readonly onboardingMappingService: OnboardingMappingService,
   ) {}
 
   // POST /ai/document-reader
@@ -78,6 +87,27 @@ export class AiController {
     @Body() dto: DocumentReadDto,
   ) {
     return this.documentReaderService.read(file, dto.kind, dto.companyId);
+  }
+
+  // POST /ai/onboarding/map
+  // Reads the headers of a company's own staff spreadsheet. The deterministic
+  // matcher answers first; the model is asked only about what is left, and sees
+  // headers with masked sample values, never a whole sheet.
+  @UseGuards(AuthGuard)
+  @RequirePermission('data.import')
+  @ShortTransactions()
+  @SkipIdempotency()
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_ONBOARDING_BYTES, files: 1 },
+    }),
+  )
+  @Post('ai/onboarding/map')
+  @HttpCode(200)
+  mapOnboarding(@UploadedFile() file: Express.Multer.File | undefined) {
+    if (!file)
+      throw new BadRequestException('Attach the file as form field "file"');
+    return this.onboardingMappingService.map(file);
   }
 
   // GET /ai/status

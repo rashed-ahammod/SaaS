@@ -497,6 +497,7 @@ function policyAnswer(
 }
 
 function explainFacts(prompt: string, bn: boolean): string {
+  if (prompt.includes('Match these headers')) return matchColumns(prompt);
   if (prompt.includes('Explain this rule change to the Admin'))
     return explainRuleChange(prompt, bn);
   if (prompt.includes('TASK: bank_match')) return chooseBankMatch(prompt, bn);
@@ -510,6 +511,79 @@ function explainFacts(prompt: string, bn: boolean): string {
   return bn
     ? `এই সতর্কতা (${code}) উঠেছে কারণ: ${message || 'নিয়মভিত্তিক যাচাইয়ে অস্বাভাবিকতা পাওয়া গেছে'}। কর্মীর ইনপুট যাচাই করুন; ঠিক থাকলে কারণ লিখে সতর্কতা মুছুন, ভুল হলে তথ্য ঠিক করে আবার হিসাব করুন।`
     : `This flag (${code}) was raised because: ${message || 'a rule-based check found something unusual'}. Check the employee's inputs; if they are right, clear the flag with a reason, otherwise fix the data and recalculate.`;
+}
+
+/**
+ * Column mapping for onboarding (W3). Like the real agent, this reads the
+ * SAMPLE VALUES rather than the header, because that is the evidence that
+ * separates a department column from a designation one -- and because a fake
+ * that matched on the header would only re-test the deterministic pass, which
+ * has already run by the time anything reaches here.
+ *
+ * Anything it cannot place is "unsure", which the service shows to the owner.
+ * Guessing would make the fixture flatter than the thing it stands in for.
+ */
+function matchColumns(prompt: string): string {
+  const match = /FACTS:\s*(\{[\s\S]*\})/.exec(prompt);
+  const facts = match
+    ? (JSON.parse(match[1]) as {
+        headersToMatch?: Array<{ header: string; samples: string[] }>;
+        templateColumns?: Array<{ key: string }>;
+      })
+    : {};
+  const available = new Set(
+    (facts.templateColumns ?? []).map((c) => c.key),
+  );
+  const mapping: Record<string, string> = {};
+  const unsure: string[] = [];
+  const taken = new Set<string>();
+
+  for (const { header, samples } of facts.headersToMatch ?? []) {
+    const key = columnFromSamples(samples, header);
+    if (key && available.has(key) && !taken.has(key)) {
+      mapping[header] = key;
+      taken.add(key);
+    } else {
+      unsure.push(header);
+    }
+  }
+  return JSON.stringify({ mapping, unsure });
+}
+
+const JOB_TITLE =
+  /\b(manager|officer|executive|assistant|director|head|supervisor|engineer|operator|clerk|accountant|coordinator|analyst|technician|intern|trainee|peon|driver)\b/i;
+const DEPARTMENT =
+  /\b(sales|accounts|accounting|finance|hr|human resources|admin|administration|production|marketing|it|logistics|procurement|quality|warehouse|store|factory|operations|support)\b/i;
+const DISTRICT =
+  /\b(dhaka|chattogram|chittagong|khulna|rajshahi|sylhet|barishal|barisal|rangpur|mymensingh|gazipur|narayanganj|cumilla|comilla|bogura|jashore|head office|ho)\b/i;
+const GRADE = /^(g|grade|band|level|class)[\s-]?[0-9a-z]{0,3}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$|^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GENDER = /^(m|f|male|female|other|পুরুষ|মহিলা)$/i;
+const BANGLA = /[\u0980-\u09FF]/;
+
+/** The column a set of sample values looks like, or null for "not sure". */
+function columnFromSamples(samples: string[], header: string): string | null {
+  const values = (samples ?? []).filter((v) => v && v !== '[number hidden]');
+  const every = (re: RegExp) =>
+    values.length > 0 && values.every((v) => re.test(v.trim()));
+  const most = (re: RegExp) =>
+    values.length > 0 &&
+    values.filter((v) => re.test(v)).length * 2 > values.length;
+
+  if (every(EMAIL)) return 'personal_email';
+  if (every(GENDER)) return 'gender';
+  if (every(GRADE)) return 'grade_code';
+  if (every(DATE)) {
+    // both are dates; only the header says which, and "birth" is the clearer word
+    return /birth|dob|জন্ম/i.test(header) ? 'date_of_birth' : 'join_date';
+  }
+  if (most(JOB_TITLE)) return 'designation_code';
+  if (most(DEPARTMENT)) return 'department_code';
+  if (most(DISTRICT)) return 'branch_code';
+  if (every(BANGLA) && /[\u0980-\u09FF\s.]+/.test(values[0] ?? ''))
+    return 'full_name_bn';
+  return null;
 }
 
 /**

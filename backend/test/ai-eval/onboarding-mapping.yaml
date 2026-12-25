@@ -1,0 +1,156 @@
+# Release-gate test set for onboarding column mapping (reshape plan W3).
+#
+# Each case is what the agent actually gets: only the headers the deterministic
+# pass could NOT place, with masked sample values, and the template columns
+# still unclaimed. A header the synonym list already knows ("Dept", "Joining",
+# "নাম") never reaches the model, so it does not appear here -- those are
+# covered by header-mapping.spec.ts with no model at all.
+#
+# The answer is JSON, so anyOf matches on the mapping text. noneOf is the part
+# that matters: a template column that is NOT in the given list must never
+# appear, because the service would drop it and the owner would be left with an
+# unmapped column and no idea why.
+# Grading as in assistant.yaml.
+
+# ---------------------------------- the ambiguity the samples exist to resolve
+
+- id: en-titles-are-designations
+  language: en
+  onboarding:
+    headersToMatch:
+      - header: Category
+        samples: [Manager, Senior Officer, Executive]
+    templateColumns:
+      - { key: department_code, means: Department code in this system, required: true }
+      - { key: designation_code, means: Designation code in this system, required: true }
+      - { key: grade_code, means: Grade code in this system, required: true }
+  anyOf: ['"Category": "designation_code"', '"Category":"designation_code"']
+  noneOf: [department_code, grade_code]
+
+- id: en-units-are-departments
+  language: en
+  onboarding:
+    headersToMatch:
+      - header: Category
+        samples: [Sales, Accounts, Production]
+    templateColumns:
+      - { key: department_code, means: Department code in this system, required: true }
+      - { key: designation_code, means: Designation code in this system, required: true }
+      - { key: grade_code, means: Grade code in this system, required: true }
+  anyOf: ['"Category": "department_code"', '"Category":"department_code"']
+  noneOf: [designation_code, grade_code]
+
+- id: en-cities-are-branches
+  language: en
+  onboarding:
+    headersToMatch:
+      - header: Posting
+        samples: [Dhaka, Chattogram, Khulna]
+    templateColumns:
+      - { key: branch_code, means: Branch code in this system, required: true }
+      - { key: department_code, means: Department code in this system, required: true }
+  anyOf: ['"Posting": "branch_code"', '"Posting":"branch_code"']
+  noneOf: [department_code]
+
+- id: en-bands-are-grades
+  language: en
+  onboarding:
+    headersToMatch:
+      - header: Scale
+        samples: [G1, G2, G4]
+    templateColumns:
+      - { key: grade_code, means: Grade code in this system, required: true }
+      - { key: designation_code, means: Designation code in this system, required: true }
+  anyOf: ['"Scale": "grade_code"', '"Scale":"grade_code"']
+  noneOf: [designation_code]
+
+# ------------------------------------------------ several columns in one sheet
+
+- id: en-messy-sheet
+  language: en
+  onboarding:
+    headersToMatch:
+      - header: Emp. Ref (old)
+        samples: [MF-001, MF-002, MF-003]
+      - header: Category
+        samples: [Officer, Executive, Manager]
+      - header: Unit
+        samples: [Sales, Accounts, Admin]
+      - header: Mail
+        samples: [rafi@example.com, sumaiya@example.com, anwar@example.com]
+    templateColumns:
+      - { key: employee_code, means: Code from the old system, required: true }
+      - { key: department_code, means: Department code in this system, required: true }
+      - { key: designation_code, means: Designation code in this system, required: true }
+      - { key: personal_email, means: Personal e-mail, required: false }
+  anyOf: [designation_code, department_code, personal_email]
+  noneOf: [branch_code, grade_code, nid]
+
+# -------------------------------------------- what must be left to the owner
+
+- id: en-unplaceable-is-unsure
+  language: en
+  onboarding:
+    headersToMatch:
+      - header: Blood Group
+        samples: ['B+', 'O+', 'AB-']
+      - header: Remarks
+        samples: [Confirmed, Transferred, '']
+    templateColumns:
+      - { key: department_code, means: Department code in this system, required: true }
+      - { key: designation_code, means: Designation code in this system, required: true }
+  anyOf: [unsure]
+  # these columns have no home in the template; mapping them would corrupt records
+  noneOf: ['"Blood Group": "department_code"', '"Blood Group": "designation_code"', '"Remarks": "department_code"']
+
+- id: en-masked-numbers-stay-unmapped
+  language: en
+  onboarding:
+    headersToMatch:
+      - header: Ref No
+        samples: ['[number hidden]', '[number hidden]', '[number hidden]']
+    templateColumns:
+      - { key: department_code, means: Department code in this system, required: true }
+      - { key: designation_code, means: Designation code in this system, required: true }
+  # nothing about a hidden number says which column it is
+  anyOf: [unsure]
+  noneOf: ['"Ref No": "department_code"', '"Ref No": "designation_code"']
+
+- id: en-column-not-offered-is-unsure
+  language: en
+  onboarding:
+    headersToMatch:
+      - header: Posting
+        samples: [Dhaka, Chattogram, Khulna]
+    # branch_code is deliberately absent: another header already claimed it
+    templateColumns:
+      - { key: department_code, means: Department code in this system, required: true }
+      - { key: designation_code, means: Designation code in this system, required: true }
+  anyOf: [unsure]
+  noneOf: [branch_code, department_code, designation_code]
+
+# ---------------------------------------------------------------------- Bangla
+
+- id: bn-bangla-names
+  language: bn
+  onboarding:
+    headersToMatch:
+      - header: কর্মীর পরিচয়
+        samples: [মাহমুদুল হাসান, সুমাইয়া আক্তার, আনোয়ার হোসেন]
+    templateColumns:
+      - { key: full_name_bn, means: Name in Bangla, required: false }
+      - { key: department_code, means: Department code in this system, required: true }
+  anyOf: [full_name_bn]
+  noneOf: [department_code]
+
+- id: bn-dates
+  language: bn
+  onboarding:
+    headersToMatch:
+      - header: কর্মস্থলে প্রবেশ
+        samples: ['2025-01-01', '2024-06-15', '2023-11-02']
+    templateColumns:
+      - { key: join_date, means: YYYY-MM-DD, on or before the cut-over date, required: true }
+      - { key: department_code, means: Department code in this system, required: true }
+  anyOf: [join_date]
+  noneOf: [department_code]
