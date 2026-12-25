@@ -497,6 +497,19 @@ export const en = {
   "p.home.setupHint":
     "{done} of {total} done. Finish these before payroll runs.",
   "p.home.setupComplete": "Setup is complete — nothing is missing.",
+  // The four jobs before the first month, and Gate 1 after them (W5).
+  "p.home.setupJobs": "{done} of {total} done before your first payroll.",
+  "p.home.setupReady":
+    "Ready to run payroll. Everything needed is in place.",
+  "p.home.setupShowSteps": "Show all {n} steps",
+  "p.home.setupHideSteps": "Hide the steps",
+  "p.home.milestone.company": "Company created",
+  "p.home.milestone.staff": "Staff added",
+  "p.home.milestone.policy": "Working rules set",
+  "p.home.milestone.firstRun": "First month run",
+  "p.home.milestone.part": "{done} of {total}",
+  "p.home.milestone.goLive": "Ready to go live",
+  "p.home.milestone.goLiveWhy": "three months checked against your old payroll",
   "p.home.attention": "Needs your attention",
   "p.home.attentionNone": "Nothing is waiting for you right now.",
   "p.home.quick": "Common tasks",
@@ -1019,6 +1032,18 @@ export const bn: Record<GuideKey, string> = {
   "p.home.setupHint":
     "{total}টির মধ্যে {done}টি হয়েছে। বেতন চালানোর আগে এগুলো শেষ করুন।",
   "p.home.setupComplete": "সেটআপ সম্পূর্ণ — কিছুই বাকি নেই।",
+  // প্রথম মাসের আগের চারটি কাজ, তারপর গেট ১ (W5)
+  "p.home.setupJobs": "প্রথম বেতনের আগে {total}টির মধ্যে {done}টি হয়েছে।",
+  "p.home.setupReady": "বেতন চালানোর জন্য প্রস্তুত। যা দরকার সব আছে।",
+  "p.home.setupShowSteps": "সবগুলো {n}টি ধাপ দেখুন",
+  "p.home.setupHideSteps": "ধাপগুলো লুকান",
+  "p.home.milestone.company": "কোম্পানি তৈরি",
+  "p.home.milestone.staff": "কর্মী যোগ করা",
+  "p.home.milestone.policy": "কাজের নিয়ম ঠিক করা",
+  "p.home.milestone.firstRun": "প্রথম মাসের বেতন",
+  "p.home.milestone.part": "{total}টির মধ্যে {done}টি",
+  "p.home.milestone.goLive": "চালু করার জন্য প্রস্তুত",
+  "p.home.milestone.goLiveWhy": "পুরোনো বেতন পদ্ধতির সাথে তিন মাস মিলিয়ে দেখা",
   "p.home.attention": "আপনার মনোযোগ দরকার",
   "p.home.attentionNone": "এখন আপনার জন্য কিছু অপেক্ষা করছে না।",
   "p.home.quick": "নিত্যকাজ",

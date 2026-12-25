@@ -12,6 +12,7 @@
 import Link from "next/link";
 import { PageHeader, Panel, Stat } from "@/components/portal/kit";
 import { usePortal } from "@/components/portal/portal-context";
+import { SetupChecklist } from "@/components/portal/setup-checklist";
 import { Alert, ErrorBox, Loading } from "@/components/ui";
 import { useApi } from "@/lib/api";
 import { formatMonth, formatTaka, num } from "@/lib/format";
@@ -92,72 +93,7 @@ export default function DashboardPage() {
       {/* 1. is the company set up (the panel keeps its place while the answer is on its way) */}
       {(overview.loading || (setup && setup.total > 0)) && (
         <Panel title={t("p.home.setup")}>
-          {!setup ? (
-            <Loading />
-          ) : (
-            <>
-              <p className="mb-3 text-sm text-slate-500">
-                {setup.complete
-                  ? t("p.home.setupComplete")
-                  : t("p.home.setupHint", {
-                      done: num(setup.done, lang),
-                      total: num(setup.total, lang),
-                    })}
-              </p>
-              <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-emerald-600"
-                  style={{
-                    width: `${Math.round((setup.done / setup.total) * 100)}%`,
-                  }}
-                />
-              </div>
-              <ul className="grid gap-1 sm:grid-cols-2">
-                {setup.steps.map((step) => (
-                  <li key={step.key}>
-                    <Link
-                      href={step.href}
-                      className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50"
-                    >
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                          step.done
-                            ? "bg-emerald-600 text-white"
-                            : "border border-slate-300 text-slate-400"
-                        }`}
-                        aria-hidden="true"
-                      >
-                        {step.done ? "✓" : ""}
-                      </span>
-                      <span
-                        className={
-                          step.done
-                            ? "text-slate-500"
-                            : "font-medium text-slate-800"
-                        }
-                      >
-                        {t(`p.home.setup.${step.key}`)}
-                      </span>
-                      {!step.done &&
-                        step.key === "salaries" &&
-                        step.count > 0 && (
-                          <span className="text-xs text-amber-700">
-                            {t("p.home.setup.missing", {
-                              n: num(step.count, lang),
-                            })}
-                          </span>
-                        )}
-                      {step.done && step.count > 0 && (
-                        <span className="text-xs text-slate-400 tabular-nums">
-                          {num(step.count, lang)}
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          {!setup ? <Loading /> : <SetupChecklist setup={setup} />}
         </Panel>
       )}
 

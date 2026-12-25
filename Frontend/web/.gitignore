@@ -45,3 +45,9 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 e2e/.auth/
+
+# scratch output from long local runs (builds, e2e, a server left running),
+# redirected to a file so a run survives losing the terminal. Never committed:
+# a test result belongs in the report, not the repository.
+/*-run.txt
+/build-*.txt

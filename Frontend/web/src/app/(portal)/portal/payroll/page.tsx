@@ -47,10 +47,14 @@ export default function RunsPage() {
           )
         }
       />
-      {/* where the month stands and what is left, before the list of runs (W4) */}
-      {company && can("payroll.prepare") && (
-        <MonthChecklist companyId={company.id} />
-      )}
+      {/* where the month stands and what is left, before the list of runs (W4).
+          The same three permissions the route itself accepts: Accounts holds
+          payroll.verify and not payroll.prepare, and is the role most in need
+          of knowing what is still in the way. */}
+      {company &&
+        can("payroll.prepare", "payroll.verify", "payroll.approve") && (
+          <MonthChecklist companyId={company.id} />
+        )}
       <Panel>
         {runs.loading ? (
           <Loading />

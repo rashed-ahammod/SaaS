@@ -378,6 +378,76 @@ one language is not a rule the agent is held to, only a rule it is held to there
 - AI-off check: switch the provider off and walk the whole path; every screen still works.
 - Re-deploy; full run-through on the live server; fix only bugs, add nothing.
 
+**Built, except the deploy.** 1025 unit tests, 606 integration tests across 49 files, 72 web tests,
+and the whole desktop end-to-end suite green: **123 passed, 7 skipped**. The five items, and what
+each turned up.
+
+*The first-run checklist is a grouping, not a replacement.* Thirteen setup steps already existed,
+each a real question with a real answer, and someone finishing a setup wants all thirteen. Someone
+who has just signed up reads thirteen unticked boxes as thirteen obstacles, when they are four jobs
+-- company created, staff added, working rules set, first month run -- two of which are already done
+for anyone who joined by uploading their staff list. Every step is still there, behind one word.
+Gate 1 sits outside the four on purpose: three months of payroll run beside the company's old
+method is the bar for trusting this with real salaries, not the bar for being set up, and inside the
+list it made a correct setup look permanently unfinished. Hence `ready` (the four jobs) beside
+`complete` (all thirteen).
+
+*One end-to-end test per agent, and they found three bugs.* That is the argument for writing them.
+Accounts could not see the month checklist at all: the screen guarded on `payroll.prepare` while
+the route accepted any of prepare, verify and approve -- so the role that verifies the run, and most
+needs to know what is in its way, got nothing. The law-update agent had nothing to show on the demo
+path, because the seed published packs 2026.1 to 2026.3 and W2's 2026.4 was never loaded; the seed
+now publishes it and leaves it unaccepted, since an accepted pack has nothing to explain. And the
+test helper called the API proxy without its CSRF header, read the 403 as "AI is off", and skipped
+every AI test -- a suite that passes by never running. It now sends the header and throws on 403.
+
+*The AI-off walkthrough is the other half of the same switch.* Seven tests, each skipping unless the
+API really has no model behind it, where the agent tests skip unless it has one. Between them one
+always runs, and neither can pass by being skipped everywhere -- which was checked both ways. What
+it proves: the home screen is a home screen with no chat box, leave is applied for by hand exactly
+as before, the inbox shows its requests with no line and no error, and onboarding still maps the
+columns it can, because the deterministic pass asks `availability()` and carries on with `null`
+rather than throwing.
+
+*No raw keys is now a test, not a review.* `translate()` falls back to the key itself when it knows
+no better -- right for a missing translation, wrong to ship, because what the user reads is
+`common.saving`. That is not a crash, no type sees it, and no test noticed: the sign-up button said
+exactly that. `text-keys.test.ts` reads every screen's source, resolves each literal key in both
+languages, and pins the prefixes whose last part arrives from the API as a string.
+
+*The worker cap is memory, not cores.* Twelve cores but 7.7 GB of memory, and each test file forks a
+process that builds the whole Nest application. Measured over 49 files: uncapped, nine files failed
+to start and the run took 2996 s to fail; one file at a time, 705 s; `maxWorkers: 4`, **346 s**. Four
+is not a compromise between the two -- it is twice as fast as serial and, unlike the uncapped run,
+it finishes.
+
+**Not done: the deploy.** Everything above is measured locally. The live API still reports
+`migrations: 50` against 56 in the repository, so nothing has deployed since before the reshape
+began, and the release gates recorded here mean nothing there -- `ai_release_gates` is per database.
+What the server needs, none of which is code: `GEMINI_API_KEY`, `AI_PROVIDER=gemini`,
+`EMBEDDING_PROVIDER=gemini`, `ALLOW_UNVERIFIED_RULES=true`, `SIGNUP_INVITE_CODES`, and the five
+gates re-run against Supabase.
+
+**The agent tests were then run again against the real model, and that found one more bug.** All
+five pass on `gemini-3.5-flash-lite`, confirmed in `ai_interactions` rather than inferred: assistant
+`assistant-v3`, onboarding `onboarding-v1`, law update `law-update-v1`, approval brief
+`approval-brief-v1`, month checklist `month-checklist-v2`.
+
+The first attempt looked like five passes too, and three of them were false. Two tests finished in
+under a second, which is not long enough to ask a model anything: the answers were reused from rows
+the fake had written earlier. Reuse was keyed on the facts and the prompt version but not on the
+model -- so a tenant that switches provider keeps being served the previous model's words for every
+item it has already asked about, and a test run against a new model silently measures the old one.
+An answer is the product of three things and the key named two. All four explanation services had
+it, including the payroll-flag one this pattern was copied from; the model is now part of the
+condition. Re-asking once per item after a switch is the point of switching.
+
+**The remaining limit, which is real.** Agent 1's question is the plan's own showcase sentence
+("this Thursday") rather than a bare date, because the fake provider declines a date it cannot parse
+instead of inventing one -- deliberate, and the right behaviour for a stand-in. The real model
+handles both phrasings, so the test is written to the narrower of the two, and runs against either
+provider.
+
 ## 4. If time runs short, cut in this order
 
 1. Month checklist (W4, second half)

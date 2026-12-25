@@ -54,6 +54,14 @@ export class FlagExplanationsService {
         .where('input_ref', '=', inputRef)
         .where('language', '=', language)
         .where('prompt_version', '=', FLAG_PROMPT_VERSION)
+        // An answer is the product of three things: the facts, the prompt and
+        // the model. The first two are in the key already; without the third, a
+        // tenant that switches provider keeps being served the old model's
+        // words for every item it has already asked about -- and a test run
+        // against a new model silently measures the old one, which is how this
+        // was found (W5). Re-asking once per item after a switch is the point
+        // of switching.
+        .where('model', '=', this.gateway.providerInfo.model ?? '')
         .where('status', '=', 'ok')
         .orderBy('created_at', 'desc')
         .limit(1)

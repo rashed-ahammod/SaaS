@@ -256,10 +256,18 @@ async function main() {
     ) =>
       db.withTenant({ tenantId, userId, access: AccessGrants.system() }, work);
 
-    // the Bangladesh rule pack, published as the platform team would
+    /**
+     * The Bangladesh rule pack, published as the platform team would.
+     *
+     * 2026.4 is published and left unaccepted on purpose (reshape plan W5): the
+     * law-update agent only has something to say about a pack a company has not
+     * taken yet, so without one waiting, that screen is empty on the demo path
+     * and the agent cannot be shown at all. Accepting it is the tenant's own
+     * decision, which is exactly what the screen is for.
+     */
     const ownerDb = new DatabaseService(config, 'erp_owner');
     try {
-      for (const version of ['2026.1', '2026.2', '2026.3']) {
+      for (const version of ['2026.1', '2026.2', '2026.3', '2026.4']) {
         const file = JSON.parse(
           readFileSync(`rule-packs/bd-labour-${version}.json`, 'utf8'),
         );

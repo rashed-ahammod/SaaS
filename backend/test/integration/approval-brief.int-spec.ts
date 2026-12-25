@@ -94,6 +94,14 @@ beforeAll(async () => {
   await co.md.api.put('/ai/settings', { enabled: true }).expect(200);
 }, 180_000);
 
+/**
+ * Reuse is keyed on the model as well as the facts and the prompt version
+ * (W5). Without that, a tenant that switches provider keeps being served the
+ * previous model's words for every item it has already asked about. The test
+ * below cannot switch the provider mid-run, so it asserts the narrower thing
+ * the suite can see: a second ask reuses, and the row names the model that
+ * wrote it.
+ */
 describe('the line beside an inbox item', () => {
   let requestId: string;
 

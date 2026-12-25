@@ -17,6 +17,51 @@ import { AccessService } from '../identity/access/access.service.js';
 import type { PermissionKey } from '../identity/access/permissions.js';
 import { OrgLookupService } from '../org/org-lookup.service.js';
 
+/**
+ * The four things a company does before it can run its first month, and the
+ * fifth it does before it can switch the old payroll off (reshape plan W5).
+ *
+ * The thirteen setup steps are each a real question with a real answer, and a
+ * person finishing the setup needs all of them. A person who has just signed up
+ * does not: thirteen unticked boxes read as thirteen obstacles, when they are
+ * really four jobs, and two of the four are already done for anyone who joined
+ * by uploading their staff list. Grouping is therefore presentation, not a
+ * replacement -- every step is still in `steps`, with its own count and link.
+ *
+ * `goLive` is deliberately not one of the first four. Gate 1 wants three months
+ * of payroll run in parallel with the company's old method and accepted, which
+ * is the right bar for trusting this system with real salaries and the wrong
+ * bar for "am I set up". Left inside the first-run list it would make a correct
+ * setup look permanently unfinished.
+ */
+export type Milestone = 'company' | 'staff' | 'policy' | 'firstRun' | 'goLive';
+
+/** Which job each setup step belongs to. */
+const MILESTONE_OF: Record<string, Milestone> = {
+  branches: 'company',
+  departments: 'company',
+  designations: 'company',
+  grades: 'company',
+  users: 'company',
+  employees: 'staff',
+  salaries: 'staff',
+  shifts: 'policy',
+  holidays: 'policy',
+  leaveTypes: 'policy',
+  structures: 'policy',
+  firstRun: 'firstRun',
+  gate1: 'goLive',
+};
+
+/** The order they are done in, and shown in. */
+const MILESTONE_ORDER: Milestone[] = [
+  'company',
+  'staff',
+  'policy',
+  'firstRun',
+  'goLive',
+];
+
 /** One step of "set the company up", in the order a tenant does them. */
 export interface SetupStep {
   /** Text key the portal shows (p.home.setup.<key>). */
@@ -25,6 +70,19 @@ export interface SetupStep {
   /** How many records exist (for 'salaries': how many are still missing). */
   count: number;
   /** The screen that finishes this step. */
+  href: string;
+  /** The job this step is part of (p.home.milestone.<milestone>). */
+  milestone: Milestone;
+}
+
+/** One of the jobs, as far as this user's own permissions can see it. */
+export interface SetupMilestone {
+  key: Milestone;
+  done: boolean;
+  /** Steps of this job the user can see, and how many are done. */
+  total: number;
+  doneCount: number;
+  /** Where to go next: the first unfinished step, or the first step. */
   href: string;
 }
 
@@ -52,6 +110,29 @@ function rows(row: { n: number } | undefined): number {
   return row?.n ?? 0;
 }
 
+/**
+ * Group the steps a user can see into the jobs they belong to. A job nobody can
+ * see any step of is left out rather than shown as finished: an Accounts user
+ * who cannot read the org structure has not completed "company created", they
+ * simply have no business being told about it.
+ */
+export function milestonesOf(steps: SetupStep[]): SetupMilestone[] {
+  return MILESTONE_ORDER.flatMap((key) => {
+    const own = steps.filter((s) => s.milestone === key);
+    if (own.length === 0) return [];
+    const next = own.find((s) => !s.done);
+    return [
+      {
+        key,
+        done: next === undefined,
+        total: own.length,
+        doneCount: own.filter((s) => s.done).length,
+        href: (next ?? own[0]).href,
+      },
+    ];
+  });
+}
+
 @Injectable()
 export class PortalService {
   constructor(
@@ -70,13 +151,17 @@ export class PortalService {
       this.attention(companyId),
     ]);
     const steps = setup.filter((s): s is SetupStep => s !== null);
+    const firstRun = steps.filter((s) => s.milestone !== 'goLive');
     return {
       companyId,
       setup: {
         steps,
+        milestones: milestonesOf(steps),
         done: steps.filter((s) => s.done).length,
         total: steps.length,
         complete: steps.length > 0 && steps.every((s) => s.done),
+        /** The first four jobs only: enough to run a month, not to go live. */
+        ready: firstRun.length > 0 && firstRun.every((s) => s.done),
       },
       attention: attention.filter(
         (a): a is AttentionItem => a !== null && a.count > 0,
@@ -203,7 +288,7 @@ export class PortalService {
       href: string,
     ): SetupStep | null =>
       needs.some((p) => this.access.allows(p, { companyId }))
-        ? { key, done, count, href }
+        ? { key, done, count, href, milestone: MILESTONE_OF[key] }
         : null;
     const people = rows(employees);
     const withoutSalary = rows(missingSalary);

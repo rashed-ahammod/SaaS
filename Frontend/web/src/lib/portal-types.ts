@@ -183,13 +183,32 @@ export interface Batch {
 }
 
 /** The portal home screen in one answer (GET /companies/:id/portal/overview). */
+/** The four jobs before the first month, and the fifth before go-live (W5). */
+export type Milestone = "company" | "staff" | "policy" | "firstRun" | "goLive";
+
 export interface PortalOverview {
   companyId: string;
   setup: {
-    steps: Array<{ key: string; done: boolean; count: number; href: string }>;
+    steps: Array<{
+      key: string;
+      done: boolean;
+      count: number;
+      href: string;
+      milestone: Milestone;
+    }>;
+    milestones: Array<{
+      key: Milestone;
+      done: boolean;
+      total: number;
+      doneCount: number;
+      href: string;
+    }>;
     done: number;
     total: number;
+    /** Every step, Gate 1 included. */
     complete: boolean;
+    /** Enough to run a month: the first four jobs, Gate 1 excluded. */
+    ready: boolean;
   };
   attention: Array<{
     key: string;

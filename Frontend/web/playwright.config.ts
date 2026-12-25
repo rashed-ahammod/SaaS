@@ -8,6 +8,9 @@ import { defineConfig, devices } from '@playwright/test';
  *   - portal-groups.spec.ts: the records behind those lists open, and no screen
  *     shows an untranslated key (Payroll, Sales & CRM, Finance, Administration);
  *   - finance.spec.ts: the finance screens (Phase 2: books, vendors, bills, tax at source), desktop;
+ *   - agents.spec.ts: one walk-through per AI agent (reshape plan W5), desktop;
+ *   - ai-off.spec.ts: the same path with no model behind it -- skips unless the
+ *     API really has AI off, so it cannot pass by being skipped everywhere;
  *   - enquiry.spec.ts: the public enquiry form, on a phone, signed out.
  *
  *   cd backend && npm run db:seed && npm run start      (API on :3000)
@@ -63,7 +66,7 @@ export default defineConfig({
       // "roles-portal.spec.ts" by accident, which is how that file came to run
       // at all. Both are listed on purpose now, and portal-groups.spec.ts --
       // which the old pattern would NOT have matched -- with them.
-      testMatch: /(portal|roles-portal|portal-groups|finance)\.spec\.ts/,
+      testMatch: /(portal|roles-portal|portal-groups|finance|agents|ai-off)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 }, timezoneId: 'Asia/Dhaka' },
     },
   ],

@@ -53,6 +53,41 @@ describe('portal overview', () => {
     ).toMatchObject({ done: true });
   });
 
+  /**
+   * The four jobs are a view of the same steps, so they must agree with them:
+   * a job is finished exactly when its steps are. And a brand-new company is
+   * neither ready nor complete, which is the easy half of the distinction --
+   * the half that matters is that "ready" ignores Gate 1 (reshape plan W5).
+   */
+  it('groups the steps into the jobs, and agrees with them', async () => {
+    const res = await api
+      .get(`/companies/${companyId}/portal/overview`)
+      .expect(200);
+    const { steps, milestones, ready, complete } = res.body.setup as {
+      steps: Array<{ key: string; done: boolean; milestone: string }>;
+      milestones: Array<{ key: string; done: boolean; total: number; doneCount: number }>;
+      ready: boolean;
+      complete: boolean;
+    };
+    expect(milestones.map((m) => m.key)).toEqual([
+      'company',
+      'staff',
+      'policy',
+      'firstRun',
+      'goLive',
+    ]);
+    for (const job of milestones) {
+      const own = steps.filter((s) => s.milestone === job.key);
+      expect(job.total).toBe(own.length);
+      expect(job.doneCount).toBe(own.filter((s) => s.done).length);
+      expect(job.done).toBe(own.every((s) => s.done));
+    }
+    expect(ready).toBe(false);
+    expect(complete).toBe(false);
+    // every step belongs to a job: a step with no job would vanish from the view
+    expect(steps.every((s) => milestones.some((m) => m.key === s.milestone))).toBe(true);
+  });
+
   it('counts what has been created, and marks the step done', async () => {
     await api
       .post(`/companies/${companyId}/branches`, {
