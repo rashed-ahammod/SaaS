@@ -75,7 +75,9 @@ const envSchema = z.object({
   // shape every month: invoices land in the wrong period, a return that must
   // not be filable yet can be filed, a calendar's "days left" is overdue.
   // Set it, and the demo (and the e2e suite) behave the same on any day.
-  // An ISO date-time with an offset, e.g. 2026-10-29T10:30:00+06:00.
+  // An ISO date-time with an offset, e.g. 2026-10-29T10:30:00+06:00. Its date
+  // is the day; the time of day is the real one (DemoClock), so two saves are
+  // never stamped with the same moment.
   DEV_CLOCK: z
     .string()
     .refine((v) => !Number.isNaN(new Date(v).getTime()), {
@@ -249,10 +251,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       mfaEnforced: e.SECURITY_MFA_ENFORCED === 'true',
     },
     /**
-     * The fixed "now" the demo scenario is told against, or null for the real
-     * clock. Only business time comes from here (dates, periods, due dates and
-     * ages): tokens are signed and checked against the machine's own clock, so
-     * a pinned demo clock cannot expire a session.
+     * The day the demo scenario is told on, or null for the real clock. Its
+     * date is kept and the time of day runs with the real clock (DemoClock).
+     * Only business time comes from here (dates, periods, due dates and ages):
+     * tokens are signed and checked against the machine's own clock, so a
+     * pinned demo clock cannot expire a session.
      *
      * Development only, and that is load-bearing in both directions. Production
      * refuses to start with it set. Tests ignore it: they read the same .env

@@ -40,7 +40,8 @@ database, 534 tests of evidence that the app behaves correctly on a pinned clock
 
 - `DEV_CLOCK` in `backend/.env` — an ISO date-time, validated, and **refused in production** by
   `productionProblems`, because a frozen clock there would freeze every date the business runs on;
-- the `Clock` provider returns a `ManualClock` when it is set, the real clock when it is not;
+- the `Clock` provider returns a `ManualClock` when it is set, the real clock when it is not
+  (since 2026-12-25 a `DemoClock`: the day stays pinned, the time of day moves — see §7);
 - the seed prints the day it is telling the story on, and warns loudly when the clock is not pinned.
 
 The day is **Thursday 29 October 2026**: after the story's last events, inside its October, and a
@@ -111,7 +112,26 @@ they were written.
 | both clocks pinned, paid month, form key, phone in the queue | 3 |
 | those three (all test defects) fixed | see the session's final run |
 
-## 7. Still open
+## 7. The day stays, the time of day moves (2026-12-25)
+
+A clock pinned to one instant stamped every save with the same moment, so any rule that compares
+two moments could not tell before from after. Found in the full end-to-end run of 2026-12-25 on a
+development server:
+
+- **Gate 1:** a register uploaded before a payroll was recalculated still looked current, because
+  the run's `calculated_at` and the comparison's `run_calculated_at` were the same instant
+  (`parallel-run.service.ts`). The integration test for the rule passes, on the real clock;
+- **notifications:** one stuck in "sending" was never retried, because `claimed_at` was never older
+  than "now" minus the timeout.
+
+`DEV_CLOCK` now keeps only its **date**; the time of day is the real one in Dhaka (`DemoClock`, and
+`dhakaNow()` in the web app does the same). Counting forward from when the process started was the
+other option, and it was worse: every restart would go back to 10:30 and stamp new saves before
+older ones, the API and the browser could not agree, and a server left running overnight would
+reach the demo's Friday, its weekend. The price of this one is the real midnight, where the time
+goes back to the start of the same day.
+
+## 8. Still open
 
 - The demo's story lives inside fiscal year 2026-27. When the real date leaves it, the anchor day
   and the story's own July dates have to move together; the seed does not detect that yet.

@@ -132,12 +132,21 @@ export function formatMinutes(minutes: number, lang: Lang): string {
  * refused as being in the future, a month the API has not reached yet looks
  * empty. NEXT_PUBLIC_DEV_CLOCK is inlined at build time and is never set in
  * production.
+ *
+ * Only its date is kept: the time of day is the real one in Dhaka, which is
+ * what the API's DemoClock does too, so the two agree to the second.
  */
 export function dhakaNow(): Date {
   const pinned = process.env.NEXT_PUBLIC_DEV_CLOCK;
   if (!pinned || !onOwnMachine()) return new Date();
   const at = new Date(pinned);
-  return Number.isNaN(at.getTime()) ? new Date() : at;
+  return Number.isNaN(at.getTime()) ? new Date() : onDemoDay(at, new Date());
+}
+
+/** `real`'s time of day in Dhaka, on `day`'s date (Dhaka is UTC+6 all year). */
+export function onDemoDay(day: Date, real: Date): Date {
+  const midnight = (d: Date) => Date.parse(`${dhakaToday(d)}T00:00:00+06:00`);
+  return new Date(midnight(day) + (real.getTime() - midnight(real)));
 }
 
 /**

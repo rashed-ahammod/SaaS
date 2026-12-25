@@ -9,6 +9,7 @@ import {
   formatTaka,
   formatTime,
   monthRange,
+  onDemoDay,
 } from "./format";
 
 describe("format", () => {
@@ -35,6 +36,17 @@ describe("format", () => {
     expect(formatTime(null, "en")).toBe("–");
     expect(formatMinutes(537, "en")).toBe("8h 57m");
     expect(dhakaToday(new Date("2026-10-14T19:30:00Z"))).toBe("2026-10-15"); // 01:30 in Dhaka
+  });
+
+  it("the demo clock keeps its day and runs on the real time of day, as the API's does", () => {
+    const pinned = new Date("2026-10-29T10:30:00+06:00");
+    expect(onDemoDay(pinned, new Date("2026-12-25T14:24:42.250+06:00")).toISOString()).toBe(
+      new Date("2026-10-29T14:24:42.250+06:00").toISOString(),
+    );
+    // 00:30 in Dhaka is the day before in UTC: the day is read in Dhaka
+    expect(onDemoDay(pinned, new Date("2026-12-25T00:30:00+06:00")).toISOString()).toBe(
+      new Date("2026-10-29T00:30:00+06:00").toISOString(),
+    );
   });
 
   it("months", () => {

@@ -232,7 +232,7 @@ async function main() {
     // invoice in the wrong period, a commission run with nothing in it.
     if (config.devClock)
       console.log(
-        `  demo clock: ${config.devClock.toISOString()} (DEV_CLOCK) - the day this story is told on`,
+        `  demo day: ${todayInDhaka(config.devClock)} (DEV_CLOCK) - the day this story is told on, at the real time of day`,
       );
     else
       console.warn(

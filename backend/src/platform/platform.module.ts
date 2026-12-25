@@ -9,7 +9,7 @@ import { Global, Module, OnApplicationShutdown } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { APP_CONFIG, loadConfig, type AppConfig } from '../config/config.js';
 import { AuditService } from './audit/audit.service.js';
-import { Clock, ManualClock } from './clock.js';
+import { Clock, DemoClock } from './clock.js';
 import { FieldEncryption } from './crypto/field-encryption.js';
 import { DatabaseService, WORKER_DB } from './db/database.service.js';
 import { HealthController } from './http/health.controller.js';
@@ -40,11 +40,12 @@ import {
       inject: [APP_CONFIG],
     },
     // The real clock, unless this is a development run telling the demo's story
-    // on its own day (config.devClock; refused in production).
+    // on its own day (config.devClock; refused in production): then that day,
+    // at the real time of day.
     {
       provide: Clock,
       useFactory: (config: AppConfig) =>
-        config.devClock ? new ManualClock(config.devClock) : new Clock(),
+        config.devClock ? new DemoClock(config.devClock) : new Clock(),
       inject: [APP_CONFIG],
     },
     {
