@@ -156,6 +156,12 @@ test.describe("employee (Rafi)", () => {
     );
     test.skip(!aiOn, "AI is switched off on this API");
     await card.click();
+    // The home screen has a chat box of its own with the same label (W1). Wait
+    // for the assistant screen, or the question goes into the home screen's box
+    // just before the page changes, and the Ask button here stays disabled.
+    await expect(
+      page.getByRole("heading", { name: "সহকারীকে জিজ্ঞেস করুন" }),
+    ).toBeVisible();
     await page
       .getByLabel("আপনার প্রশ্ন লিখুন")
       .fill("নৈমিত্তিক ছুটি বছরে কত দিন পাওয়া যায়?");
@@ -205,10 +211,15 @@ test.describe("resignation from the app (Rafi)", () => {
     await expect(
       page.getByText(/Your notice period is \d+ days/),
     ).toBeVisible();
-    const soon = new Date(Date.now() + 5 * 86_400_000)
+    // Five days from the app's today, which is the demo clock on a dev server:
+    // the real clock drifts away from it, and then "soon" is months ahead. The
+    // field's min is that today.
+    const lastDay = page.getByLabel("Last working day");
+    const today = await lastDay.getAttribute("min");
+    const soon = new Date(Date.parse(`${today}T00:00:00Z`) + 5 * 86_400_000)
       .toISOString()
       .slice(0, 10);
-    await page.getByLabel("Last working day").fill(soon);
+    await lastDay.fill(soon);
     await expect(page.getByText(/short of the notice period/)).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
   });

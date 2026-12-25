@@ -303,14 +303,15 @@ test.describe("Administration (owner)", () => {
     await open(page, "/portal/audit");
 
     await expect(page.getByRole("heading", { name: "Audit log" })).toBeVisible();
-    // an entry carries the action and the address it came from
+    await expect(page.getByRole("button", { name: "Next" })).toBeVisible();
+    // An entry carries the action and the address it came from. Searched for,
+    // not looked for on page one: sign-ins happen at the start of a run, and
+    // the tests before this one write enough entries to push them off it.
+    await page.getByLabel("Action contains").fill("auth.login");
+    // exact, or it also matches the shell's "Search screens Ctrl + K"
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(
       page.getByRole("cell", { name: "auth.login" }).first(),
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Next" })).toBeVisible();
-    // exact, or it also matches the shell's "Search screens Ctrl + K"
-    await expect(
-      page.getByRole("button", { name: "Search", exact: true }),
     ).toBeVisible();
 
     await trouble.alerts();
