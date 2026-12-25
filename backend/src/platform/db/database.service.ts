@@ -11,6 +11,7 @@
  * (guide §6). When the transaction ends the setting disappears with it, so a
  * pooled connection can never carry one tenant's setting into another request.
  */
+import { Logger } from '@nestjs/common';
 import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
 import pg from 'pg';
 import type { AppConfig, DbRole } from '../../config/config.js';
@@ -32,6 +33,8 @@ export type TenantContextInput = Omit<RequestContext, 'tx' | 'language'> & {
 };
 
 export class DatabaseService {
+  private readonly logger = new Logger(DatabaseService.name);
+
   /**
    * Raw query builder for this role. Module code should use `tx` instead.
    * With the erp_app role, queries made here (outside withTenant) see no tenant rows.
@@ -47,6 +50,24 @@ export class DatabaseService {
       ...config.db.connectionFor(role),
       max: config.db.poolMaxFor(role),
       application_name: `erp-${role}`,
+      // A connection pooler closes connections it considers idle -- Supabase's
+      // Supavisor does, and a PostgreSQL of your own never did, which is why
+      // this went unnoticed. Let node-postgres retire an idle connection first,
+      // and keep the ones it holds alive, so the pooler has less to close.
+      idleTimeoutMillis: 20_000,
+      keepAlive: true,
+    });
+    // node-postgres raises 'error' on the POOL when a connection dies while
+    // idle, and an unhandled 'error' event ends the Node process. Without this
+    // handler a dropped idle connection killed the whole API, not the query:
+    // the ai:eval run against Supabase died on ECONNRESET mid-run (2026-12-26),
+    // and the live server would have done the same whenever the pooler closed
+    // one. The pool discards the broken connection by itself; all that is
+    // needed is to notice it out loud and carry on.
+    pool.on('error', (error) => {
+      this.logger.warn(
+        `idle ${role} connection dropped: ${error.message}. The pool will open another.`,
+      );
     });
     this.kysely = new Kysely<Database>({
       dialect: new PostgresDialect({ pool }),
