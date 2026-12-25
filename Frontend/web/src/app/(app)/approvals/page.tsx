@@ -2,6 +2,10 @@
 /** Approvals inbox (managers): requests waiting for me, or for people who delegated to me. */
 import Link from "next/link";
 import {
+  ApprovalBrief,
+  BRIEFS_FETCHED_AUTOMATICALLY,
+} from "@/components/approval-brief";
+import {
   Badge,
   Card,
   Empty,
@@ -31,7 +35,7 @@ export default function ApprovalsPage() {
         <Empty>{t("appr.empty")}</Empty>
       ) : (
         <ul className="space-y-3">
-          {data.map((item) => (
+          {data.map((item, index) => (
             <li key={`${item.requestId}-${item.onBehalfOf ?? ""}`}>
               <Link href={`/approvals/${item.requestId}`} className="block">
                 <Card className="flex items-center gap-3 active:bg-slate-50">
@@ -50,6 +54,11 @@ export default function ApprovalsPage() {
                     <p className="font-semibold text-slate-900">
                       {item.summary}
                     </p>
+                    {/* what this request is, before opening it (W4) */}
+                    <ApprovalBrief
+                      requestId={item.requestId}
+                      auto={index < BRIEFS_FETCHED_AUTOMATICALLY}
+                    />
                     <p className="mt-1 text-xs text-slate-500">
                       {t("appr.submitted", {
                         date: formatDate(item.submittedAt.slice(0, 10), lang, {

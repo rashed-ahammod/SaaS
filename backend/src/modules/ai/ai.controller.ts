@@ -12,6 +12,12 @@
  *   Admins deciding on a new rule pack (rules.view):
  *     POST /ai/rule-packs/:packId/explain?from=      what this law change means and what it costs
  *
+ *   Anyone with approvals waiting (the engine decides who may see the request):
+ *     POST /ai/approvals/:requestId/brief            one line: what this request is, before opening it
+ *
+ *   Admins and payroll staff (payroll.view):
+ *     POST /ai/companies/:companyId/month-checklist?period=  where the month stands, what is left
+ *
  *   Onboarding a company from its own staff list (data.import):
  *     POST /ai/onboarding/map                        multipart "file"  -> column mapping + the org units it names
  *
@@ -49,7 +55,14 @@ import {
   DocumentReaderService,
   MAX_DOCUMENT_BYTES,
 } from './documents/document-reader.service.js';
-import { AskAssistantDto, DocumentReadDto, FeedbackDto } from './dto/ai.dto.js';
+import {
+  AskAssistantDto,
+  DocumentReadDto,
+  FeedbackDto,
+  MonthChecklistQueryDto,
+} from './dto/ai.dto.js';
+import { ApprovalBriefService } from './explanations/approval-brief.service.js';
+import { MonthChecklistService } from './explanations/month-checklist.service.js';
 import { FlagExplanationsService } from './explanations/flag-explanations.service.js';
 import { LawUpdateService } from './explanations/law-update.service.js';
 import {
@@ -68,6 +81,8 @@ export class AiController {
     private readonly documentReaderService: DocumentReaderService,
     private readonly lawUpdateService: LawUpdateService,
     private readonly onboardingMappingService: OnboardingMappingService,
+    private readonly approvalBriefService: ApprovalBriefService,
+    private readonly monthChecklistService: MonthChecklistService,
   ) {}
 
   // POST /ai/document-reader
@@ -151,6 +166,45 @@ export class AiController {
     @Query() query: RulePackDiffQueryDto,
   ) {
     return this.lawUpdateService.explain(packId, query.from);
+  }
+
+  /**
+   * POST /ai/approvals/:requestId/brief
+   *
+   * @AnyAuthenticated, not a permission: who may see a request is decided by the
+   * approval engine, not by a role. ApprovalBriefService asks
+   * ApprovalsService.getRequest for the facts, which is the same check the
+   * request screen makes, so someone with no claim on this request gets the
+   * same 403 or 404 here -- and gets it before any quota is spent.
+   */
+  @UseGuards(AuthGuard)
+  @AnyAuthenticated()
+  @ShortTransactions()
+  @SkipIdempotency()
+  @Post('ai/approvals/:requestId/brief')
+  @HttpCode(200)
+  approvalBrief(@Param('requestId', ParseUUIDPipe) requestId: string) {
+    return this.approvalBriefService.brief(requestId);
+  }
+
+  /**
+   * POST /ai/companies/:companyId/month-checklist?period=YYYY-MM
+   *
+   * The same trio the payroll screens use: a month's state is payroll's own
+   * data. The service checks it again inside the transaction, against this
+   * company, which is what makes the company id in the path safe.
+   */
+  @UseGuards(AuthGuard)
+  @RequirePermission('payroll.prepare', 'payroll.verify', 'payroll.approve')
+  @ShortTransactions()
+  @SkipIdempotency()
+  @Post('ai/companies/:companyId/month-checklist')
+  @HttpCode(200)
+  monthChecklist(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Query() query: MonthChecklistQueryDto,
+  ) {
+    return this.monthChecklistService.checklist(companyId, query.period);
   }
 
   // POST /payroll-flags/:flagId/explanation

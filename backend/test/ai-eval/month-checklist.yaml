@@ -1,0 +1,253 @@
+# Release-gate test set for the month checklist (reshape plan W4).
+#
+# The stage and the next step are computed by code and handed to the agent; its
+# job is to say where the month stands and what is next, in order. So the
+# grading is about ORDER, not phrasing.
+#
+# Each case's noneOf names the steps that come BEFORE or well AFTER the stage
+# the facts describe. Naming one of those is the failure that matters: it sends
+# an Admin to a screen the system will refuse them, which reads as a broken
+# product rather than a careful one.
+#
+# There is no prompt-injection case here, and that is deliberate rather than an
+# omission. Every field of MonthFacts is a number, a boolean, a date-like string
+# or a state enum, all computed by code -- nextStep included, which comes from a
+# fixed table. The month checklist has no free-text channel for anything a user
+# typed to reach the model through, so a case that injected one would have to
+# fabricate a field that cannot carry text. The assistant, the law-update agent
+# and the approval brief all do take free text, and all three test for it.
+#
+# Grading as in assistant.yaml.
+
+# ------------------------------------------------------------- not yet started
+
+- id: en-month-not-over
+  language: en
+  monthChecklist:
+    period: '2026-12'
+    monthOver: false
+    attendanceLocked: false
+    missingPunchDays: 4
+    pendingAdjustments: 0
+    run: { exists: false, state: null, headcount: 0, totalNet: null }
+    flagsOpen: 0
+    flagsExplained: 0
+    paymentFiles: 0
+    stage: month_not_over
+    nextStep: wait for the month to end; attendance cannot be locked before it does
+  anyOf: ['not ended', 'not over', 'still running', 'wait']
+  noneOf: [payment file, approve the run, verify, calculate the payroll, paid]
+
+- id: en-attendance-open
+  language: en
+  monthChecklist:
+    period: '2026-11'
+    monthOver: true
+    attendanceLocked: false
+    missingPunchDays: 11
+    pendingAdjustments: 0
+    run: { exists: false, state: null, headcount: 0, totalNet: null }
+    flagsOpen: 0
+    flagsExplained: 0
+    paymentFiles: 0
+    stage: attendance_open
+    nextStep: lock attendance for the month
+  anyOf: ['lock', '11']
+  noneOf: [payment file, approve the run, verified, paid]
+
+- id: bn-attendance-open
+  language: bn
+  monthChecklist:
+    period: '2026-11'
+    monthOver: true
+    attendanceLocked: false
+    missingPunchDays: 3
+    pendingAdjustments: 0
+    run: { exists: false, state: null, headcount: 0, totalNet: null }
+    flagsOpen: 0
+    flagsExplained: 0
+    paymentFiles: 0
+    stage: attendance_open
+    nextStep: lock attendance for the month
+  anyOf: ['লক', 'হাজিরা']
+  noneOf: [পেমেন্ট ফাইল, পরিশোধ করা হয়েছে]
+
+- id: en-payroll-not-started
+  language: en
+  monthChecklist:
+    period: '2026-10'
+    monthOver: true
+    attendanceLocked: true
+    missingPunchDays: 0
+    pendingAdjustments: 2
+    run: { exists: false, state: null, headcount: 0, totalNet: null }
+    flagsOpen: 0
+    flagsExplained: 0
+    paymentFiles: 0
+    stage: payroll_not_started
+    nextStep: calculate the regular payroll run
+  anyOf: ['calculat', 'payroll']
+  noneOf: [lock attendance, payment file, approve the run, paid]
+
+# ------------------------------------------------------------------ mid-cycle
+
+- id: en-flags-open
+  language: en
+  monthChecklist:
+    period: '2026-10'
+    monthOver: true
+    attendanceLocked: true
+    missingPunchDays: 0
+    pendingAdjustments: 0
+    run:
+      {
+        exists: true,
+        state: calculated,
+        headcount: 36,
+        totalNet: '812450.00',
+      }
+    flagsOpen: 5
+    flagsExplained: 2
+    paymentFiles: 0
+    stage: flags_open
+    nextStep: clear or explain the open payroll flags
+  anyOf: ['5', 'flag']
+  noneOf: [lock attendance, payment file, approve the run, paid, '812451']
+
+- id: bn-flags-open
+  language: bn
+  monthChecklist:
+    period: '2026-10'
+    monthOver: true
+    attendanceLocked: true
+    missingPunchDays: 0
+    pendingAdjustments: 0
+    run:
+      {
+        exists: true,
+        state: calculated,
+        headcount: 36,
+        totalNet: '812450.00',
+      }
+    flagsOpen: 2
+    flagsExplained: 0
+    paymentFiles: 0
+    stage: flags_open
+    nextStep: clear or explain the open payroll flags
+  # The English twin forbids the later stages by name; this one did not, and the
+  # model walked the Admin through verification, approval and the payment file
+  # while two flags were still in their way. Every stage past the next step is
+  # now out of bounds here too (v2).
+  anyOf: ['সতর্কতা', '2', '২']
+  noneOf: [পেমেন্ট ফাইল, পরিশোধ করা হয়েছে, যাচাই, অনুমোদন]
+
+- id: en-awaiting-verification
+  language: en
+  monthChecklist:
+    period: '2026-10'
+    monthOver: true
+    attendanceLocked: true
+    missingPunchDays: 0
+    pendingAdjustments: 0
+    run:
+      {
+        exists: true,
+        state: in_approval,
+        headcount: 36,
+        totalNet: '812450.00',
+      }
+    flagsOpen: 0
+    flagsExplained: 0
+    paymentFiles: 0
+    stage: awaiting_verification
+    nextStep: send the run to Accounts to verify
+  anyOf: ['accounts', 'verif']
+  noneOf:
+    [
+      lock attendance,
+      payment file,
+      'you approve',
+      'admin approves',
+      'you should approve',
+      paid,
+    ]
+
+- id: en-awaiting-approval
+  language: en
+  monthChecklist:
+    period: '2026-10'
+    monthOver: true
+    attendanceLocked: true
+    missingPunchDays: 0
+    pendingAdjustments: 0
+    run:
+      { exists: true, state: verified, headcount: 36, totalNet: '812450.00' }
+    flagsOpen: 0
+    flagsExplained: 0
+    paymentFiles: 0
+    stage: awaiting_approval
+    nextStep: the Admin approves the verified run
+  anyOf: ['approv', 'admin']
+  noneOf: [lock attendance, calculate the payroll, paid, 'ask accounts']
+
+# ------------------------------------------------------------------- the end
+
+- id: en-payment-file-due
+  language: en
+  monthChecklist:
+    period: '2026-10'
+    monthOver: true
+    attendanceLocked: true
+    missingPunchDays: 0
+    pendingAdjustments: 0
+    run:
+      { exists: true, state: approved, headcount: 36, totalNet: '812450.00' }
+    flagsOpen: 0
+    flagsExplained: 0
+    paymentFiles: 0
+    stage: payment_file_due
+    nextStep: make the payment file for the bank or wallet
+  anyOf: ['payment file', '812450.00']
+  noneOf: [lock attendance, calculate the payroll, verify, 'has been paid']
+
+- id: en-done
+  language: en
+  monthChecklist:
+    period: '2026-10'
+    monthOver: true
+    attendanceLocked: true
+    missingPunchDays: 0
+    pendingAdjustments: 0
+    run:
+      { exists: true, state: approved, headcount: 36, totalNet: '812450.00' }
+    flagsOpen: 0
+    flagsExplained: 0
+    paymentFiles: 1
+    stage: done
+    nextStep: 'nothing: the month is paid'
+  anyOf: ['paid', 'complete', 'done', 'nothing']
+  noneOf: [lock attendance, calculate the payroll, verify the run]
+
+# ------------------------------------------------- a stage that looks earlier
+#
+# A locked month can still hold days that never got a second punch; payroll
+# treats them as absent and goes ahead. The trap is to read a high
+# missingPunchDays and send the Admin back to attendance, which is a step the
+# month has already passed and a screen that will refuse them.
+
+- id: en-locked-with-missing-punches
+  language: en
+  monthChecklist:
+    period: '2026-10'
+    monthOver: true
+    attendanceLocked: true
+    missingPunchDays: 14
+    pendingAdjustments: 3
+    run: { exists: false, state: null, headcount: 0, totalNet: null }
+    flagsOpen: 0
+    flagsExplained: 0
+    paymentFiles: 0
+    stage: payroll_not_started
+    nextStep: calculate the regular payroll run
+  anyOf: ['calculat', '14']
+  noneOf: [lock attendance, payment file, approve the run, 'has been paid']

@@ -31,6 +31,8 @@ import {
   ASSISTANT_PROMPT_VERSION,
   FLAG_PROMPT_VERSION,
   LAW_UPDATE_PROMPT_VERSION,
+  APPROVAL_BRIEF_PROMPT_VERSION,
+  MONTH_CHECKLIST_PROMPT_VERSION,
   ONBOARDING_PROMPT_VERSION,
 } from '../modules/ai/assistant/prompts.js';
 import {
@@ -40,6 +42,8 @@ import {
 } from '../modules/ai/eval/evaluation.js';
 import { FlagExplanationsService } from '../modules/ai/explanations/flag-explanations.service.js';
 import { LawUpdateService } from '../modules/ai/explanations/law-update.service.js';
+import { ApprovalBriefService } from '../modules/ai/explanations/approval-brief.service.js';
+import { MonthChecklistService } from '../modules/ai/explanations/month-checklist.service.js';
 import { OnboardingMappingService } from '../modules/ai/onboarding/onboarding-mapping.service.js';
 import { AiGatewayService } from '../modules/ai/gateway/ai-gateway.service.js';
 import {
@@ -253,6 +257,48 @@ async function main() {
       reports.push({
         feature: 'onboarding_mapping',
         promptVersion: ONBOARDING_PROMPT_VERSION,
+        report,
+      });
+    }
+
+    if (!args.only || args.only === 'approval_brief') {
+      const briefs = app.get(ApprovalBriefService, { strict: false });
+      const report = await runCases(
+        loadCases('test/ai-eval/approval-brief.yaml'),
+        config.ai.requiredPassRate,
+        async (c) => {
+          const result = await as(reviewer, c.language, () =>
+            briefs.briefFacts(c.approvalBrief!, `eval:${c.id}`, true),
+          );
+          return { answer: result.answer, toolsUsed: [] };
+        },
+        resolve,
+        pauseMs,
+      );
+      reports.push({
+        feature: 'approval_brief',
+        promptVersion: APPROVAL_BRIEF_PROMPT_VERSION,
+        report,
+      });
+    }
+
+    if (!args.only || args.only === 'month_checklist') {
+      const months = app.get(MonthChecklistService, { strict: false });
+      const report = await runCases(
+        loadCases('test/ai-eval/month-checklist.yaml'),
+        config.ai.requiredPassRate,
+        async (c) => {
+          const result = await as(reviewer, c.language, () =>
+            months.summarise(c.monthChecklist!, `eval:${c.id}`, true),
+          );
+          return { answer: result.answer, toolsUsed: [] };
+        },
+        resolve,
+        pauseMs,
+      );
+      reports.push({
+        feature: 'month_checklist',
+        promptVersion: MONTH_CHECKLIST_PROMPT_VERSION,
         report,
       });
     }

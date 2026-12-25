@@ -112,6 +112,22 @@ export class UpdateAiSettingsDto {
   @IsOptional()
   @IsBoolean()
   onboardingEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  approvalBriefEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  monthChecklistEnabled?: boolean;
+}
+
+/** POST /ai/companies/:companyId/month-checklist?period=2026-10 */
+export class MonthChecklistQueryDto {
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, {
+    message: 'period must be a month as YYYY-MM, e.g. "2026-10"',
+  })
+  period: string;
 }
 
 /** POST /ai/policy-documents   { "title": "Leave policy 2026", "language": "en", "body": "# Casual leave\n..." } */

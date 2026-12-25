@@ -5,6 +5,7 @@ import { AttendanceModule } from '../attendance/attendance.module.js';
 import { ExpensesModule } from '../expenses/expenses.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { LeaveModule } from '../leave/leave.module.js';
+import { OrgModule } from '../org/org.module.js';
 import { PayrollModule } from '../payroll/payroll.module.js';
 import { AiAdminController } from './ai-admin.controller.js';
 import { AiAdminService } from './ai-admin.service.js';
@@ -17,7 +18,9 @@ import { EMBEDDING_PROVIDER } from './embeddings/provider.js';
 import { AssistantToolsService } from './assistant/assistant-tools.service.js';
 import { AssistantService } from './assistant/assistant.service.js';
 import { FlagExplanationsService } from './explanations/flag-explanations.service.js';
+import { ApprovalBriefService } from './explanations/approval-brief.service.js';
 import { LawUpdateService } from './explanations/law-update.service.js';
+import { MonthChecklistService } from './explanations/month-checklist.service.js';
 import { OnboardingMappingService } from './onboarding/onboarding-mapping.service.js';
 import { AiGatewayService } from './gateway/ai-gateway.service.js';
 import { AnthropicProvider } from './gateway/anthropic.provider.js';
@@ -47,6 +50,9 @@ import { PolicyDocumentsService } from './policies/policy-documents.service.js';
     // exactly as the matching screens do
     ExpensesModule,
     ApprovalsModule,
+    // W4: the month checklist answers for one company, so it must be able to
+    // say that a company id is not one (404 rather than an empty month).
+    OrgModule,
   ],
   controllers: [AiController, AiAdminController],
   providers: [
@@ -90,6 +96,8 @@ import { PolicyDocumentsService } from './policies/policy-documents.service.js';
     FlagExplanationsService,
     LawUpdateService,
     OnboardingMappingService,
+    ApprovalBriefService,
+    MonthChecklistService,
     AiAdminService,
   ],
   exports: [

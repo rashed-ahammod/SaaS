@@ -12,6 +12,7 @@ import {
   useAction,
 } from "@/components/portal/kit";
 import { RUN_STATE_COLOR } from "@/components/portal/labels";
+import { MonthChecklist } from "@/components/portal/month-checklist";
 import { usePortal } from "@/components/portal/portal-context";
 import {
   Badge,
@@ -46,6 +47,10 @@ export default function RunsPage() {
           )
         }
       />
+      {/* where the month stands and what is left, before the list of runs (W4) */}
+      {company && can("payroll.prepare") && (
+        <MonthChecklist companyId={company.id} />
+      )}
       <Panel>
         {runs.loading ? (
           <Loading />

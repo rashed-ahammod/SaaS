@@ -148,7 +148,11 @@ export class FakeProvider implements AiProvider {
         call = { id: 'call_1', name: route.tool, input };
         break;
       }
-      call ??= { id: 'call_1', name: 'search_policy', input: { query: question } };
+      call ??= {
+        id: 'call_1',
+        name: 'search_policy',
+        input: { query: question },
+      };
       return {
         stop: 'tool_calls',
         text: '',
@@ -174,7 +178,9 @@ export class FakeProvider implements AiProvider {
           // something safe to repeat. A read tool that fails has not.
           const reason = errorText(r.content);
           if (reason && call?.name?.startsWith('prepare_'))
-            return bn ? `করা গেল না: ${reason}` : `I could not do that: ${reason}`;
+            return bn
+              ? `করা গেল না: ${reason}`
+              : `I could not do that: ${reason}`;
           return bn
             ? 'দুঃখিত, এই তথ্য এখন দেখাতে পারছি না।'
             : 'Sorry, I cannot show this information right now.';
@@ -302,7 +308,9 @@ function claimInput(
   )?.[1];
   if (!amount) return null;
   const lower = question.toLowerCase();
-  const category = /\bbus\b|\btrain\b|\bair\b|\bflight\b|ট্রেন|বিমান/.test(lower)
+  const category = /\bbus\b|\btrain\b|\bair\b|\bflight\b|ট্রেন|বিমান/.test(
+    lower,
+  )
     ? 'TRAVEL'
     : 'TRAVEL_LOCAL';
   return {
@@ -421,7 +429,8 @@ function fromTool(
           ? 'আপনার অনুমোদনের জন্য কিছু অপেক্ষা করছে না।'
           : 'Nothing is waiting for your approval.';
       const lines = data.items.map(
-        (i: any) => `- ${i.summary}${i.overdue ? (bn ? ' (সময় পার)' : ' (overdue)') : ''}`,
+        (i: any) =>
+          `- ${i.summary}${i.overdue ? (bn ? ' (সময় পার)' : ' (overdue)') : ''}`,
       );
       return (
         (bn
@@ -498,6 +507,10 @@ function policyAnswer(
 
 function explainFacts(prompt: string, bn: boolean): string {
   if (prompt.includes('Match these headers')) return matchColumns(prompt);
+  if (prompt.includes('Write the inbox line for this request'))
+    return approvalBrief(prompt, bn);
+  if (prompt.includes('Where does this month stand'))
+    return monthChecklist(prompt, bn);
   if (prompt.includes('Explain this rule change to the Admin'))
     return explainRuleChange(prompt, bn);
   if (prompt.includes('TASK: bank_match')) return chooseBankMatch(prompt, bn);
@@ -511,6 +524,109 @@ function explainFacts(prompt: string, bn: boolean): string {
   return bn
     ? `এই সতর্কতা (${code}) উঠেছে কারণ: ${message || 'নিয়মভিত্তিক যাচাইয়ে অস্বাভাবিকতা পাওয়া গেছে'}। কর্মীর ইনপুট যাচাই করুন; ঠিক থাকলে কারণ লিখে সতর্কতা মুছুন, ভুল হলে তথ্য ঠিক করে আবার হিসাব করুন।`
     : `This flag (${code}) was raised because: ${message || 'a rule-based check found something unusual'}. Check the employee's inputs; if they are right, clear the flag with a reason, otherwise fix the data and recalculate.`;
+}
+
+/**
+ * The approval brief (W4). Like the real agent, this picks ONE thing and says
+ * it in one line, in the prompt's own order of priority: something that will go
+ * wrong, then something unusual about the pattern, then a plain routine line.
+ *
+ * It computes nothing. Every figure comes out of the facts, which is the
+ * property the test set grades for -- a fake that did arithmetic here would
+ * pass cases the real model must fail.
+ */
+function approvalBrief(prompt: string, bn: boolean): string {
+  const match = /FACTS:\s*(\{[\s\S]*\})/.exec(prompt);
+  const f = match ? JSON.parse(match[1]) : {};
+  const d = (f.detail ?? {}) as Record<string, unknown>;
+
+  // 1. something that will go wrong
+  if (d.goesNegative === true)
+    return bn
+      ? `${d.days} দিন নিলে ${d.leaveType} ব্যালেন্স ${d.balanceAfter} দিনে নেমে যাবে, অর্থাৎ প্রাপ্যের বেশি।`
+      : `${d.days} day(s) would take the ${d.leaveType} balance to ${d.balanceAfter}, below zero.`;
+  const busiest = d.busiestDay as Record<string, unknown> | null | undefined;
+  if (busiest && Number(busiest.percent ?? 0) >= 50)
+    return bn
+      ? `${busiest.date} তারিখে ${busiest.headcount} জনের মধ্যে ${busiest.onLeave} জন ছুটিতে থাকবেন।`
+      : `On ${busiest.date}, ${busiest.onLeave} of ${busiest.headcount} in the team would be away.`;
+
+  // 2. something unusual about the pattern -- a count, never a judgement
+  if (Number(f.sameTypeLast30Days ?? 0) >= 3)
+    return bn
+      ? `গত ৩০ দিনে এটি এই কর্মীর ${f.sameTypeLast30Days} নম্বর অনুরোধ, এটিসহ।`
+      : `This is the ${f.sameTypeLast30Days}th request of this kind from this employee in 30 days.`;
+  if (f.overdue === true)
+    return bn
+      ? `অনুরোধটি ${f.waitingDays} দিন ধরে অপেক্ষায় এবং সময়সীমা পেরিয়েছে।`
+      : `Waiting ${f.waitingDays} day(s) and past its deadline.`;
+
+  // 3. routine, said with a fact
+  if (d.balanceAfter !== undefined && d.balanceAfter !== null)
+    return bn
+      ? `${d.days} দিন ${d.leaveType}, পরে ${d.balanceAfter} দিন থাকবে; দলের কেউ ওই দিনগুলোয় ছুটিতে নেই।`
+      : `${d.days} day(s) ${d.leaveType}, ${d.balanceAfter} left after; nobody else in the team is away.`;
+  if (d.total !== undefined)
+    return bn
+      ? `${d.title} বাবদ ${d.total} টাকার দাবি।`
+      : `Expense claim for ${d.total} taka: ${d.title}.`;
+  return bn
+    ? `${f.summary} -- ${f.waitingDays} দিন ধরে অপেক্ষায়।`
+    : `${f.summary} -- waiting ${f.waitingDays} day(s).`;
+}
+
+/**
+ * The month checklist (W4). The next step comes out of the facts, computed by
+ * code -- this only puts it into words, which is exactly the real agent's job.
+ * A fake that worked out the stage itself would be testing the fake.
+ */
+function monthChecklist(prompt: string, bn: boolean): string {
+  const match = /FACTS:\s*(\{[\s\S]*\})/.exec(prompt);
+  const f = match ? JSON.parse(match[1]) : {};
+  const where: Record<string, [string, string]> = {
+    month_not_over: ['The month has not ended yet.', 'মাসটি এখনো শেষ হয়নি।'],
+    attendance_open: [
+      'Attendance for the month is still open.',
+      'মাসের হাজিরা এখনো লক করা হয়নি।',
+    ],
+    payroll_not_started: [
+      'Attendance is locked; payroll has not been calculated.',
+      'হাজিরা লক করা হয়েছে; বেতন এখনো হিসাব করা হয়নি।',
+    ],
+    flags_open: [
+      `Payroll is calculated, with ${f.flagsOpen} flag(s) still open.`,
+      `বেতন হিসাব হয়েছে, ${f.flagsOpen}টি সতর্কতা এখনো খোলা আছে।`,
+    ],
+    awaiting_verification: [
+      'The run is calculated and waiting for Accounts to verify it.',
+      'রানটি হিসাব হয়েছে, হিসাব বিভাগের যাচাইয়ের অপেক্ষায়।',
+    ],
+    awaiting_approval: [
+      'Accounts has verified the run; it waits for the Admin.',
+      'হিসাব বিভাগ রানটি যাচাই করেছে; অ্যাডমিনের অনুমোদনের অপেক্ষায়।',
+    ],
+    payment_file_due: [
+      'The run is approved; no payment file has been made yet.',
+      'রানটি অনুমোদিত; এখনো কোনো পেমেন্ট ফাইল তৈরি হয়নি।',
+    ],
+    done: [
+      'The month is paid: the run is approved and the payment file is made.',
+      'মাসের বেতন দেওয়া হয়েছে: রান অনুমোদিত এবং পেমেন্ট ফাইল তৈরি।',
+    ],
+  };
+  const [en, bnText] = where[f.stage as string] ?? [
+    `Period ${f.period}.`,
+    `${f.period} মাস।`,
+  ];
+  const totals =
+    f.run?.exists && f.run.totalNet
+      ? bn
+        ? ` ${f.run.headcount} জনের জন্য মোট নিট ${f.run.totalNet} টাকা।`
+        : ` ${f.run.headcount} people, ${f.run.totalNet} taka net in total.`
+      : '';
+  return bn
+    ? `${bnText}${totals} পরবর্তী ধাপ: ${f.nextStep}.`
+    : `${en}${totals} Next step: ${f.nextStep}.`;
 }
 
 /**
@@ -531,9 +647,7 @@ function matchColumns(prompt: string): string {
         templateColumns?: Array<{ key: string }>;
       })
     : {};
-  const available = new Set(
-    (facts.templateColumns ?? []).map((c) => c.key),
-  );
+  const available = new Set((facts.templateColumns ?? []).map((c) => c.key));
   const mapping: Record<string, string> = {};
   const unsure: string[] = [];
   const taken = new Set<string>();

@@ -9,6 +9,8 @@
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import type { BankMatchFacts } from '../../bank/bank-ai.service.js';
+import type { BriefFacts } from '../explanations/approval-brief.service.js';
+import type { MonthFacts } from '../explanations/month-checklist.service.js';
 import { normalizeForMatch } from '../policies/text.js';
 
 /**
@@ -101,6 +103,17 @@ export interface EvalCase {
     headersToMatch: Array<{ header: string; samples: string[] }>;
     templateColumns: Array<{ key: string; means: string; required: boolean }>;
   };
+  /**
+   * Approval-brief cases (W4): the facts the code gathered for one inbox item,
+   * exactly as the agent gets them. Graded on the one line it writes - mostly
+   * on what that line must not say.
+   */
+  approvalBrief?: BriefFacts;
+  /**
+   * Month-checklist cases (W4): the month's computed state, stage and next step
+   * exactly as the agent gets them. Graded on order, not phrasing.
+   */
+  monthChecklist?: MonthFacts;
   /** bank match cases (graded on "choice: <key or none>") */
   bankFacts?: BankMatchFacts;
   /** document reader cases: a sample file and what it is (graded on the fields read, as JSON) */
@@ -186,7 +199,9 @@ export function loadCases(file: string): EvalCase[] {
       !c.review &&
       !c.assist &&
       !c.lawUpdate &&
-      !c.onboarding
+      !c.onboarding &&
+      !c.approvalBrief &&
+      !c.monthChecklist
     )
       throw new Error(`Test case ${c.id} has neither a question nor facts`);
     if (c.cv && !c.post)

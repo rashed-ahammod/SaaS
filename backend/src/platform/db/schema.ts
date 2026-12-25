@@ -1347,7 +1347,9 @@ export type AiFeature =
   | 'review_draft'
   | 'sales_assist'
   | 'law_update_explanation'
-  | 'onboarding_mapping';
+  | 'onboarding_mapping'
+  | 'approval_brief'
+  | 'month_checklist';
 
 export interface AiSettingsTable {
   tenant_id: Defaulted<string>;
@@ -1356,6 +1358,8 @@ export interface AiSettingsTable {
   payroll_explain_enabled: Defaulted<boolean>;
   law_update_enabled: Defaulted<boolean>;
   onboarding_enabled: Defaulted<boolean>;
+  approval_brief_enabled: Defaulted<boolean>;
+  month_checklist_enabled: Defaulted<boolean>;
   bank_match_enabled: Defaulted<boolean>;
   document_reader_enabled: Defaulted<boolean>;
   cv_screening_enabled: Defaulted<boolean>;

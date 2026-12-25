@@ -183,6 +183,8 @@ export class AiGatewayService {
         sales_assist: settings?.sales_assist_enabled,
         law_update_explanation: settings?.law_update_enabled,
         onboarding_mapping: settings?.onboarding_enabled,
+        approval_brief: settings?.approval_brief_enabled,
+        month_checklist: settings?.month_checklist_enabled,
       }[feature];
       if (!settings?.enabled || !featureOn)
         return { available: false, reason: 'switched_off' as const };

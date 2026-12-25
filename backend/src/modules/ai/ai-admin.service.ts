@@ -55,6 +55,8 @@ export class AiAdminService {
       salesAssistEnabled: row?.sales_assist_enabled ?? true,
       lawUpdateEnabled: row?.law_update_enabled ?? true,
       onboardingEnabled: row?.onboarding_enabled ?? true,
+      approvalBriefEnabled: row?.approval_brief_enabled ?? true,
+      monthChecklistEnabled: row?.month_checklist_enabled ?? true,
       monthlyQuota: row?.monthly_quota ?? TIER_QUOTA[tenant.plan_tier],
       extraCredits: row?.extra_credits ?? 0,
       updatedAt: row?.updated_at ?? null,
@@ -78,6 +80,10 @@ export class AiAdminService {
       sales_assist_enabled: dto.salesAssistEnabled ?? before.salesAssistEnabled,
       law_update_enabled: dto.lawUpdateEnabled ?? before.lawUpdateEnabled,
       onboarding_enabled: dto.onboardingEnabled ?? before.onboardingEnabled,
+      approval_brief_enabled:
+        dto.approvalBriefEnabled ?? before.approvalBriefEnabled,
+      month_checklist_enabled:
+        dto.monthChecklistEnabled ?? before.monthChecklistEnabled,
       updated_by: requestContext.get().userId ?? null,
       updated_at: this.clock.now(),
     };
@@ -102,6 +108,8 @@ export class AiAdminService {
         salesAssistEnabled: before.salesAssistEnabled,
         lawUpdateEnabled: before.lawUpdateEnabled,
         onboardingEnabled: before.onboardingEnabled,
+        approvalBriefEnabled: before.approvalBriefEnabled,
+        monthChecklistEnabled: before.monthChecklistEnabled,
       },
       after: {
         enabled: values.enabled,
@@ -114,6 +122,8 @@ export class AiAdminService {
         salesAssistEnabled: values.sales_assist_enabled,
         lawUpdateEnabled: values.law_update_enabled,
         onboardingEnabled: values.onboarding_enabled,
+        approvalBriefEnabled: values.approval_brief_enabled,
+        monthChecklistEnabled: values.month_checklist_enabled,
       },
     });
     return this.settings();

@@ -10,6 +10,7 @@
  * has not switched AI on (WP11), and then the old order is what is left.
  */
 import Link from "next/link";
+import { ApprovalBrief } from "@/components/approval-brief";
 import { AssistantChat } from "@/components/assistant-chat";
 import { DayBadge } from "@/components/status";
 import {
@@ -131,17 +132,36 @@ export default function HomePage() {
         </h1>
       </div>
 
+      {/*
+        What needs you (W1), now with one line each saying what it is (W4).
+        Three at most: this is the front door, not the inbox, and a home screen
+        that scrolls past three requests has stopped being a summary.
+      */}
       {waiting > 0 && (
-        <Link
-          href="/approvals"
-          className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-300 active:bg-amber-100"
-        >
-          <IconTile name="approvals" tone="amber" />
-          <span className="flex-1 font-semibold text-amber-900">
-            {t("home.approvalsWaiting", { n: num(waiting, lang) })}
-          </span>
-          <Icon name="chevron-right" className="h-5 w-5 text-amber-700" />
-        </Link>
+        <div className="rounded-2xl bg-amber-50 ring-1 ring-amber-300">
+          <Link
+            href="/approvals"
+            className="flex items-center gap-3 px-4 py-3 active:bg-amber-100"
+          >
+            <IconTile name="approvals" tone="amber" />
+            <span className="flex-1 font-semibold text-amber-900">
+              {t("home.approvalsWaiting", { n: num(waiting, lang) })}
+            </span>
+            <Icon name="chevron-right" className="h-5 w-5 text-amber-700" />
+          </Link>
+          <ul className="divide-y divide-amber-200 border-t border-amber-200">
+            {(inbox.data ?? []).slice(0, 3).map((item) => (
+              <li key={item.requestId} className="px-4 py-2.5">
+                <Link href={`/approvals/${item.requestId}`} className="block">
+                  <p className="truncate text-sm font-medium text-amber-900">
+                    {item.summary}
+                  </p>
+                  <ApprovalBrief requestId={item.requestId} auto />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {/* the front door: ask for anything, or have something drawn up (W1) */}
