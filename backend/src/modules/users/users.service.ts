@@ -184,6 +184,34 @@ export class UsersService {
     return { passwordReset: true, trustedDevicesRevoked: revoked };
   }
 
+  /**
+   * Admin turns a login's 2FA off, for someone who lost the phone with the
+   * authenticator on it (high-risk: step-up code required, from the Admin's own
+   * authenticator). The secret is erased, not kept: setting 2FA up again makes
+   * a new one. Remembered devices go too -- they were remembered for skipping a
+   * code that no longer exists. Where 2FA is enforced, a privileged login is
+   * asked to set it up again at its next sign-in.
+   */
+  async resetMfa(id: string) {
+    const user = await this.findUser(id);
+    await this.assertCanManage(user.employee_id);
+
+    await this.db.tx
+      .updateTable('users')
+      .set({ mfa_enabled: false, mfa_secret: null, mfa_last_time_step: null })
+      .where('id', '=', id)
+      .execute();
+    const revoked = await this.trustedDevices.revoke(id);
+    await this.audit.record({
+      action: 'user.mfa_reset',
+      entity: 'user',
+      entityId: id,
+      before: { mfa_enabled: user.mfa_enabled },
+      after: { mfa_enabled: false, trustedDevicesRevoked: revoked },
+    });
+    return { mfaReset: true, trustedDevicesRevoked: revoked };
+  }
+
   async findUser(id: string): Promise<User> {
     const user = await this.db.tx
       .selectFrom('users')

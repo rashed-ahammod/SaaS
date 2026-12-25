@@ -7,6 +7,7 @@
  *   GET   /users/:userId                               login + active roles + field grants
  *   PATCH /users/:userId                               { status?, preferredLanguage?, phone?, employeeId?, version }
  *   POST  /users/:userId/password                      step-up  { newPassword }
+ *   POST  /users/:userId/mfa/reset                     step-up  (turns the login's 2FA off: a lost phone)
  *   POST  /users/:userId/roles                         step-up  { role | customRoleId, scopeType, scopeId?, expiresAt? }
  *   POST  /users/:userId/roles/:grantId/revoke         step-up  { reason }
  *   POST  /users/:userId/field-grants                  step-up  { fieldGroup: salary | bank | identity | complaint }
@@ -93,6 +94,16 @@ export class UsersController {
     @Body() dto: ResetPasswordDto,
   ) {
     return this.usersService.resetPassword(userId, dto);
+  }
+
+  // POST /users/:userId/mfa/reset
+  @UseGuards(AuthGuard)
+  @RequirePermission('users.manage')
+  @RequireStepUp()
+  @Post(':userId/mfa/reset')
+  @HttpCode(200)
+  resetMfa(@Param('userId', ParseUUIDPipe) userId: string) {
+    return this.usersService.resetMfa(userId);
   }
 
   // POST /users/:userId/roles

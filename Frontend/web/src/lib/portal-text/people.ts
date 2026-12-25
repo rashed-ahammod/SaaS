@@ -151,6 +151,10 @@ export const en = {
   "p.users.disabled": "Disabled. This person can no longer sign in.",
   "p.users.enabled": "Enabled again.",
   "p.users.resetPassword": "Set a new password",
+  "p.users.resetMfa": "Reset 2FA",
+  "p.users.resetMfaHint":
+    "For someone who lost the phone with their authenticator app. They sign in with the password alone afterwards, and set 2FA up again if it is required.",
+  "p.users.mfaReset": "2FA turned off for this login.",
   "p.users.newPassword": "New password (at least 10 characters)",
   "p.users.passwordSet":
     "Password changed. Give it to the person and ask them to change it.",
@@ -340,6 +344,10 @@ export const bn: Record<PeopleKey, string> = {
   "p.users.disabled": "বন্ধ হয়েছে। এই ব্যক্তি আর ঢুকতে পারবেন না।",
   "p.users.enabled": "আবার চালু হয়েছে।",
   "p.users.resetPassword": "নতুন পাসওয়ার্ড দিন",
+  "p.users.resetMfa": "২এফএ রিসেট করুন",
+  "p.users.resetMfaHint":
+    "যিনি অথেন্টিকেটর অ্যাপসহ ফোন হারিয়েছেন তাঁর জন্য। এরপর শুধু পাসওয়ার্ড দিয়ে ঢুকবেন, আর প্রয়োজন হলে আবার ২এফএ চালু করবেন।",
+  "p.users.mfaReset": "এই লগইনের ২এফএ বন্ধ হয়েছে।",
   "p.users.newPassword": "নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)",
   "p.users.passwordSet":
     "পাসওয়ার্ড বদলেছে। ব্যক্তিকে জানিয়ে দিন এবং বদলে নিতে বলুন।",

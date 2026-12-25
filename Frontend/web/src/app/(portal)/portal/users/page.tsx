@@ -413,6 +413,7 @@ function Account({
   });
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [confirmMfa, setConfirmMfa] = useState(false);
 
   const patch = (body: Record<string, unknown>, message: string) =>
     action
@@ -524,6 +525,54 @@ function Account({
           </Button>
         </div>
       </form>
+
+      {user.mfaEnabled && (
+        <>
+          <hr className="my-4 border-slate-100" />
+          <p className="mb-2 text-xs text-slate-500">
+            {t("p.users.resetMfaHint")}
+          </p>
+          <Button variant="secondary" onClick={() => setConfirmMfa(true)}>
+            {t("p.users.resetMfa")}
+          </Button>
+          {confirmMfa && (
+            <Modal
+              title={t("p.users.resetMfa")}
+              open
+              onClose={() => setConfirmMfa(false)}
+            >
+              <p className="mb-2 text-sm font-medium text-slate-800">
+                {user.email}
+              </p>
+              <p className="mb-4 text-sm text-slate-600">
+                {t("p.users.resetMfaHint")}
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => setConfirmMfa(false)}
+                >
+                  {t("p.cancel")}
+                </Button>
+                <Button
+                  busy={action.busy}
+                  onClick={async () => {
+                    // step-up: the api helper asks for the Admin's own 2FA code
+                    const ok = await action.run(
+                      () => api.post(`/users/${user.id}/mfa/reset`, {}),
+                      t("p.users.mfaReset"),
+                    );
+                    setConfirmMfa(false);
+                    if (ok) onChanged();
+                  }}
+                >
+                  {t("p.users.resetMfa")}
+                </Button>
+              </div>
+            </Modal>
+          )}
+        </>
+      )}
 
       <hr className="my-4 border-slate-100" />
       <p className="mb-2 text-xs text-slate-500">{t("p.users.disableHint")}</p>
