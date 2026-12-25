@@ -311,9 +311,11 @@ no staff numbers — and walks sign-up, map, apply, dry run and commit. Every co
 nothing unmapped, the dry run finds no errors, and 30 employees exist afterwards with 30 distinct
 codes. It runs in about nine seconds, not five minutes, and the whole file is 21 tests.
 
-Offline gate `onboarding_mapping (onboarding-v1)`: **10/10**. That measures the plumbing and the
-fake's reasoning from sample values, not the real model's — the real-model run is the gate that
-counts, as in W1 and W2.
+Gate `onboarding_mapping (onboarding-v1)`: **10/10 offline and 10/10 against the real model**
+(`gemini-3.5-flash-lite`, required pass rate 0.9). It passed first time, unlike W1's and W2's, and
+the reason is in the design rather than the luck: the deterministic pass places most columns before
+the model is asked anything, so the model only ever sees the leftovers, with sample values to reason
+from. A smaller question is an easier one.
 
 ### W4 — Agent 4: Operations briefs (day 14)
 
