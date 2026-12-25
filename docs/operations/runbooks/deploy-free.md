@@ -308,7 +308,9 @@ verified by a job, and every uploaded document still goes to a private bucket.
    examples). Your filled-in copy of `supabase-setup.sql` must not be committed.
 2. **`erp_app` has no BYPASSRLS** — the query at the end of 2.2 proves it. This is
    the single most important check on the list.
-3. **2FA on.** `SECURITY_MFA_ENFORCED=true` (production will not start otherwise).
+3. **2FA on.** `SECURITY_MFA_ENFORCED=true`. The demo blueprint runs with it `false`, which
+   production allows only while `ALLOW_UNVERIFIED_RULES=true`; turning that off for real use
+   without turning 2FA on stops the server at start-up.
 4. **Backups are yours now.** The free plan has none, and `npm run backup` needs a
    `BYPASSRLS` role Supabase will not create. Weekly, from your machine:
    ```

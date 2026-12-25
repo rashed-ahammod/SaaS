@@ -24,6 +24,10 @@ async function bootstrap() {
     console.warn(
       'DEMO SERVER: ALLOW_UNVERIFIED_RULES=true - payroll may use rule values nobody has verified, and salary payment files are refused. Never use this server to pay a real company.',
     );
+  if (config.isProduction && !config.auth.mfaEnforced)
+    console.warn(
+      'DEMO SERVER: SECURITY_MFA_ENFORCED=false - nobody is asked for a 2FA code, at sign-in or before a high-risk action. Never put real salaries or NID numbers on this server.',
+    );
 
   // With RUN_MIGRATIONS_ON_BOOT the deploy migrates itself, before the port is
   // opened and before any job runs. A free Render service has no shell, so

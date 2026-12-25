@@ -347,8 +347,14 @@ export function productionProblems(e: z.infer<typeof envSchema>): string[] {
   const p: string[] = [];
   if (e.DEV_CLOCK)
     p.push('DEV_CLOCK pins the demo clock and is for development only');
-  if (e.SECURITY_MFA_ENFORCED !== 'true')
-    p.push('SECURITY_MFA_ENFORCED must be true');
+  // 2FA off is allowed only on a server already declared a demo one
+  // (ALLOW_UNVERIFIED_RULES), where no salary payment file can be made. A
+  // server that pays a real company turns that flag off, and then must turn
+  // 2FA back on before it will start: the two cannot drift apart.
+  if (e.SECURITY_MFA_ENFORCED !== 'true' && e.ALLOW_UNVERIFIED_RULES !== 'true')
+    p.push(
+      'SECURITY_MFA_ENFORCED must be true (it may be false only on a demo server, ALLOW_UNVERIFIED_RULES=true)',
+    );
   if (e.DISABLE_RATE_LIMIT === '1')
     p.push(
       'DISABLE_RATE_LIMIT turns off the login rate limit and is for the test suite only',

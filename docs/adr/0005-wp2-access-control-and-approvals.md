@@ -41,7 +41,8 @@ something the build enforces.
   roles and field access, reset a password, and request a salary bank/wallet change.
   Generating disbursement files (WP7) is next.
 - `SECURITY_MFA_ENFORCED=false` turns both off for local manual testing. Startup refuses it in
-  production. The tests run both ways.
+  production, except on a declared demo server (`ALLOW_UNVERIFIED_RULES=true`, since
+  2026-12-25: the free demo runs with 2FA off). The tests run both ways.
 
 ## 4. Approval engine
 

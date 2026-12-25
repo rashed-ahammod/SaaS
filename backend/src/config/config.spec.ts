@@ -79,6 +79,22 @@ describe('production start-up checks (WP12)', () => {
     expect(() => loadConfig({ ...good, ...change })).toThrow(message);
   });
 
+  it('allows 2FA off in production only on a declared demo server', () => {
+    const demo = loadConfig({
+      ...good,
+      SECURITY_MFA_ENFORCED: 'false',
+      ALLOW_UNVERIFIED_RULES: 'true',
+    });
+    expect(demo.auth.mfaEnforced).toBe(false);
+    expect(() =>
+      loadConfig({
+        ...good,
+        SECURITY_MFA_ENFORCED: 'false',
+        ALLOW_UNVERIFIED_RULES: 'false',
+      }),
+    ).toThrow(/SECURITY_MFA_ENFORCED/);
+  });
+
   it('development is not held to production rules', () => {
     expect(() =>
       loadConfig({

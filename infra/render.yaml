@@ -110,8 +110,12 @@ services:
       # --- the employee app on Vercel (links in notifications) ---
       - key: PUBLIC_APP_URL
         sync: false # https://<project>.vercel.app
+      # 2FA off for the demo (2026-12-25): nobody is asked for an authenticator
+      # code. Allowed only because ALLOW_UNVERIFIED_RULES=true below makes this a
+      # demo server; before real salaries or NID numbers go on it, set both back
+      # (true / false) -- production refuses 2FA off on a server that is not a demo.
       - key: SECURITY_MFA_ENFORCED
-        value: true # production refuses to start with this off
+        value: false
 
       # --- files: Render's free disk is wiped on every deploy, so uploads
       #     (NID scans, receipts, bank statements) must go to a bucket.
