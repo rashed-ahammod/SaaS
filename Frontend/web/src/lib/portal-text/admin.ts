@@ -77,6 +77,63 @@ export const en = {
   "p.int.attempts": "Attempts",
   "p.int.error": "Last error",
   "p.int.channel": "Channel",
+  // law updates (reshape plan W2)
+  "lu.title": "Law updates",
+  "lu.subtitle": "New statutory rule values, what they change, and what they cost",
+  "lu.nav": "Law updates",
+  "lu.published": "Published rule packs",
+  "lu.hint":
+    "A rule pack is a set of statutory values -- tax slabs, leave entitlements, overtime rates. Your company starts using a version from a date you choose. Review a pack before accepting it: nothing changes until you do.",
+  "lu.none": "No rule packs have been published yet.",
+  "lu.pack": "Pack",
+  "lu.values": "Values",
+  "lu.unverified": "{n} to verify",
+  "lu.inUse": "In use",
+  "lu.review": "Review",
+  "lu.hide": "Close",
+  "lu.whatChanges": "What {pack} changes",
+  "lu.fromDate": "If we start using it from",
+  "lu.fromDateHint":
+    "The comparison is made on this date, because a rule can change part-way through a year.",
+  "lu.comparedWith": "Compared with {pack}, the pack you use on that date.",
+  "lu.comparedWithNothing":
+    "Your company has not accepted any pack for that date, so every value reads as new.",
+  "lu.alreadyAccepted": "This is the pack you already use on that date.",
+  "lu.noChanges": "Nothing changes on that date.",
+  "lu.rule": "Rule",
+  "lu.change": "From → to",
+  "lu.where": "Where it is read",
+  "lu.area.payroll": "Payroll",
+  "lu.area.leave": "Leave",
+  "lu.area.tds": "Tax at source",
+  "lu.area.reference": "Reference",
+  "lu.movesPayslips": "Changes payslips",
+  "lu.noPayslipEffect": "No payslip effect",
+  "lu.payrollImpact": "What it would do to payroll",
+  "lu.basis":
+    "Your {period} payroll, recalculated with only these rules changed. Nothing is saved.",
+  "lu.noPayrollYet":
+    "There is no approved payroll run to recalculate yet, so no payslip impact can be shown.",
+  "lu.affected": "Employees affected",
+  "lu.netChange": "Total net change",
+  "lu.taxChange": "Total tax change",
+  "lu.employee": "Employee",
+  "lu.net": "Net pay",
+  "lu.tax": "Tax",
+  "lu.explain": "What this means",
+  "lu.explainHint":
+    "The figures above are calculated, not written by AI. Ask for them in plain words if that helps.",
+  "lu.explainAsk": "Explain this change",
+  "lu.explaining": "Writing…",
+  "lu.explainedBy": "Written by {model} from the figures above.",
+  "lu.accept": "Start using this pack",
+  "lu.acceptHint":
+    "Your company will use these values from {date}. Payroll runs for earlier months keep the values they were calculated with.",
+  "lu.acceptUnverified":
+    "{n} of these values have not been checked against the gazette yet. They work here, but salary payment files are blocked until a compliance owner verifies them.",
+  "lu.acceptButton": "Accept from this date",
+  "lu.accepting": "Accepting…",
+  "lu.accepted": "Accepted. Your company now uses this pack from that date.",
 } as const;
 
 export type AdminKey = keyof typeof en;
@@ -154,4 +211,62 @@ export const bn: Record<AdminKey, string> = {
   "p.int.attempts": "চেষ্টা",
   "p.int.error": "শেষ ত্রুটি",
   "p.int.channel": "মাধ্যম",
+  // law updates (reshape plan W2)
+  "lu.title": "আইন হালনাগাদ",
+  "lu.subtitle": "নতুন সরকারি নিয়মের মান, কী বদলাচ্ছে এবং খরচ কত",
+  "lu.nav": "আইন হালনাগাদ",
+  "lu.published": "প্রকাশিত রুল প্যাক",
+  "lu.hint":
+    "রুল প্যাক মানে সরকারি নিয়মের মানগুলোর একটি সেট -- করের স্তর, ছুটির হিসাব, ওভারটাইমের হার। আপনার কোম্পানি কোন তারিখ থেকে কোন সংস্করণ ব্যবহার করবে তা আপনি ঠিক করেন। গ্রহণ করার আগে দেখে নিন: গ্রহণ না করা পর্যন্ত কিছুই বদলায় না।",
+  "lu.none": "এখনো কোনো রুল প্যাক প্রকাশিত হয়নি।",
+  "lu.pack": "প্যাক",
+  "lu.values": "মান",
+  "lu.unverified": "{n}টি যাচাই বাকি",
+  "lu.inUse": "চালু আছে",
+  "lu.review": "দেখুন",
+  "lu.hide": "বন্ধ করুন",
+  "lu.whatChanges": "{pack} কী বদলাচ্ছে",
+  "lu.fromDate": "যে তারিখ থেকে ব্যবহার করব",
+  "lu.fromDateHint":
+    "তুলনাটি এই তারিখে করা হয়, কারণ বছরের মাঝপথেও একটি নিয়ম বদলাতে পারে।",
+  "lu.comparedWith":
+    "ওই তারিখে আপনি যে প্যাক ব্যবহার করেন, {pack}, তার সাথে তুলনা করা হয়েছে।",
+  "lu.comparedWithNothing":
+    "ওই তারিখের জন্য আপনার কোম্পানি কোনো প্যাক গ্রহণ করেনি, তাই প্রতিটি মানই নতুন হিসেবে দেখাচ্ছে।",
+  "lu.alreadyAccepted": "ওই তারিখে আপনি এই প্যাকটিই ব্যবহার করছেন।",
+  "lu.noChanges": "ওই তারিখে কিছুই বদলাচ্ছে না।",
+  "lu.rule": "নিয়ম",
+  "lu.change": "আগে → এখন",
+  "lu.where": "কোথায় ব্যবহার হয়",
+  "lu.area.payroll": "বেতন",
+  "lu.area.leave": "ছুটি",
+  "lu.area.tds": "উৎসে কর",
+  "lu.area.reference": "তথ্যসূত্র",
+  "lu.movesPayslips": "পে-স্লিপ বদলায়",
+  "lu.noPayslipEffect": "পে-স্লিপে প্রভাব নেই",
+  "lu.payrollImpact": "বেতনে কী প্রভাব পড়বে",
+  "lu.basis":
+    "আপনার {period} মাসের বেতন, শুধু এই নিয়মগুলো বদলে আবার হিসাব করা। কিছুই সংরক্ষণ হয়নি।",
+  "lu.noPayrollYet":
+    "আবার হিসাব করার মতো অনুমোদিত কোনো বেতন রান এখনো নেই, তাই পে-স্লিপে প্রভাব দেখানো যাচ্ছে না।",
+  "lu.affected": "যত কর্মী প্রভাবিত",
+  "lu.netChange": "মোট নিট পরিবর্তন",
+  "lu.taxChange": "মোট কর পরিবর্তন",
+  "lu.employee": "কর্মী",
+  "lu.net": "নিট বেতন",
+  "lu.tax": "কর",
+  "lu.explain": "এর মানে কী",
+  "lu.explainHint":
+    "উপরের সংখ্যাগুলো হিসাব করা, AI-এর লেখা নয়। সহজ ভাষায় বুঝতে চাইলে ব্যাখ্যা চাইতে পারেন।",
+  "lu.explainAsk": "এই পরিবর্তন ব্যাখ্যা করুন",
+  "lu.explaining": "লেখা হচ্ছে…",
+  "lu.explainedBy": "উপরের সংখ্যা থেকে {model} লিখেছে।",
+  "lu.accept": "এই প্যাক ব্যবহার শুরু করুন",
+  "lu.acceptHint":
+    "{date} তারিখ থেকে আপনার কোম্পানি এই মানগুলো ব্যবহার করবে। আগের মাসের বেতন রান যে মান দিয়ে হিসাব হয়েছিল সেগুলোই রাখবে।",
+  "lu.acceptUnverified":
+    "এর মধ্যে {n}টি মান এখনো গেজেটের সাথে মিলিয়ে দেখা হয়নি। এখানে কাজ করবে, তবে কমপ্লায়েন্স দায়িত্বপ্রাপ্ত ব্যক্তি যাচাই না করা পর্যন্ত বেতন পরিশোধের ফাইল তৈরি বন্ধ থাকবে।",
+  "lu.acceptButton": "এই তারিখ থেকে গ্রহণ করুন",
+  "lu.accepting": "গ্রহণ করা হচ্ছে…",
+  "lu.accepted": "গৃহীত হয়েছে। ওই তারিখ থেকে আপনার কোম্পানি এই প্যাক ব্যবহার করবে।",
 };

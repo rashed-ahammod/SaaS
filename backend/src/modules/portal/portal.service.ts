@@ -324,6 +324,7 @@ export class PortalService {
       lock,
       openRuns,
       papers,
+      rulePacks,
     ] = await Promise.all([
       this.approvals.inbox(),
       can('attendance.manage')
@@ -401,6 +402,8 @@ export class PortalService {
             .where('d.expires_on', '<=', addDays(today, 30))
             .executeTakeFirst()
         : undefined,
+      // law updates (W2): rule pack versions published after the one in use
+      can('rules.view') ? this.newerRulePacks() : undefined,
     ]);
 
     const item = (
@@ -443,6 +446,49 @@ export class PortalService {
             '/portal/lifecycle?tab=papers',
           )
         : null,
+      rulePacks !== undefined
+        ? item('lawUpdates', rulePacks, 'warn', '/portal/law-updates')
+        : null,
     ];
   }
+
+  /**
+   * How many published rule pack versions are newer than the one this company
+   * uses. Tenant-wide, not per company, because acceptance is.
+   *
+   * Versions are compared number by number, not as text: '2026.10' is newer
+   * than '2026.4', and a string comparison would say the opposite and quietly
+   * stop telling an Admin about a law change.
+   */
+  private async newerRulePacks(): Promise<number> {
+    const packs = await this.db.tx
+      .selectFrom('rule_packs')
+      .select(['id', 'code', 'version'])
+      .where('status', '=', 'published')
+      .execute();
+    const accepted = await this.db.tx
+      .selectFrom('tenant_rule_packs')
+      .select('pack_id')
+      .orderBy('effective_from', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    // nothing accepted yet: one nudge to choose a pack, not a count of all of them
+    if (!accepted) return packs.length ? 1 : 0;
+    const inUse = packs.find((p) => p.id === accepted.pack_id);
+    if (!inUse) return 0;
+    return packs.filter(
+      (p) => p.code === inUse.code && compareVersions(p.version, inUse.version) > 0,
+    ).length;
+  }
+}
+
+/** '2026.10' vs '2026.4' by number, so 10 is after 4 rather than before it. */
+function compareVersions(a: string, b: string): number {
+  const parts = (v: string) => v.split('.').map(Number);
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const diff = (x[i] ?? 0) - (y[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
 }

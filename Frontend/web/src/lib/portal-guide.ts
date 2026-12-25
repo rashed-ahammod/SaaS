@@ -693,6 +693,15 @@ export const GROUPS: ScreenGroup[] = [
         next: ["employees", "gate1"],
       },
       {
+        id: "lawUpdates",
+        href: "/portal/law-updates",
+        key: "lu.nav",
+        needs: ["rules.view", "rules.accept"],
+        icon: "book",
+        steps: 4,
+        next: ["payroll", "audit"],
+      },
+      {
         id: "ai",
         href: "/portal/ai",
         key: "p.nav.ai",

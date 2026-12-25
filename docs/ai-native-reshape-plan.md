@@ -179,7 +179,45 @@ The assistant stops being read-only and becomes the home screen.
 **Done when:** an employee types *"I need leave this Thursday"*, sees a correct draft, taps
 Confirm, and the request appears in the manager's approvals inbox through the normal chain.
 
-### W2 — Agent 3: Compliance, law updates (days 7–10)
+### W2 — Agent 3: Compliance, law updates (days 7–10) — built
+
+Built on 25 December 2026. Tests after it: **976 unit** and **576 integration** on the
+backend, **69** on the web, lint and typecheck clean on both. The release gate for
+`law-update-v1` passes offline at **9/9**.
+
+**The day-7 question has a better answer than this plan feared.** The check it
+asked for -- how rule values reach the engine, and whether a full what-if is too
+deep -- came out in favour of the real thing. Nine rule keys reach the payroll
+engine (`tax.salary.slabs`, `exemption_divisor`, `exemption_cap`, `minimum_tax`,
+`leave.maternity.daily_pay_divisor`, `gratuity.wage_days_per_completed_year`,
+`overtime.rate_multiplier`, and the two festival-bonus keys), all of them as
+plain data in `MonthlyInput.rules` / `BonusInput`, and every run already stores
+the exact input it was calculated from in `payroll_run_employees.input`. So the
+what-if is not an estimate: take the stored input, change only the rule values,
+run the same engine version again. **The fallback to "list affected employees
+per changed rule" was not needed.**
+
+Four things are worth knowing because they changed the design, not just the code:
+
+- **The diff compares values in force on a date, not row against row.** A rule
+  key holds several periods, so a row-by-row comparison reports churn nobody
+  experiences: 2026.3 already carries maternity leave rising to 120 days, so
+  against a pack that starts there, nothing changed. What an Admin needs is
+  narrower -- if we accept this from this date, what changes for us that day.
+- **Every changed rule says where it is read, and one that no code reads is
+  reported as changing no payslip.** Implying that every line of a pack matters
+  equally would be easier and less trustworthy. The claim is checked rather than
+  asserted: tests scan the source for `rules.get*` calls and fail if `CONSUMERS`
+  has an entry too many or too few, and another fails if a key reaching the
+  engine is not substituted by the replay.
+- **The impact lives in the payroll module, not in rules.** Rules owns the packs
+  and answers the diff; payroll owns the runs, the tables and the engine. Putting
+  the replay in rules would have made the lower module know about the higher one.
+- **The model is given the numbers and asked only for the words.** Its prompt
+  forbids calculating, adding, converting or annualising any figure, and the test
+  set grades that negatively -- a case fails if the answer contains an annualised
+  total, because twelve times a monthly figure is arithmetic the model was told
+  not to do. The unverified-values warning is read from the pack, not assumed.
 
 The most original piece: when the law changes, the agent explains what changed and what it does to
 *this* company before the Admin accepts.

@@ -445,6 +445,17 @@ export const en = {
   "g.migration.s4":
     "Someone other than the uploader signs the batch off, and that sign-off is what makes the data official.",
 
+  "g.lawUpdates.purpose":
+    "New statutory rule values: what each one changes, what it would do to your payroll, and when you start using it.",
+  "g.lawUpdates.s1":
+    "Pick a published rule pack and the date you would start using it; the comparison is made on that date.",
+  "g.lawUpdates.s2":
+    "See which rules changed and from what to what, and which of them the payroll calculation actually reads.",
+  "g.lawUpdates.s3":
+    "Your last approved payroll is recalculated with only those rules changed, so you see the cost before deciding. Nothing is saved.",
+  "g.lawUpdates.s4":
+    "Accept it from your chosen date. Earlier payroll runs keep the values they were calculated with.",
+
   "g.ai.purpose":
     "The AI assistant: which models are allowed, what they may read, and what every question cost.",
   "g.ai.s1":
@@ -504,6 +515,8 @@ export const en = {
   "p.home.task.openRuns": "{n} payroll run(s) not yet paid",
   "p.home.task.documentExpiry":
     "{n} document(s) expired or expiring within 30 days",
+  "p.home.task.lawUpdates":
+    "{n} new statutory rule pack(s) to review and accept",
   "p.home.quick.employee": "Add an employee",
   "p.home.quick.run": "Open payroll runs",
   "p.home.quick.attendance": "Check attendance",
@@ -945,6 +958,17 @@ export const bn: Record<GuideKey, string> = {
   "g.migration.s4":
     "আপলোডকারী ছাড়া অন্য কেউ ব্যাচে স্বাক্ষর দেন, আর সেই স্বাক্ষরেই তথ্য সরকারিভাবে গৃহীত হয়।",
 
+  "g.lawUpdates.purpose":
+    "সরকারি নিয়মের নতুন মান: কোনটি কী বদলাচ্ছে, আপনার বেতনে কী প্রভাব পড়বে, আর কবে থেকে ব্যবহার শুরু করবেন।",
+  "g.lawUpdates.s1":
+    "প্রকাশিত একটি রুল প্যাক আর যে তারিখ থেকে ব্যবহার করবেন তা বেছে নিন; তুলনাটি ওই তারিখেই হয়।",
+  "g.lawUpdates.s2":
+    "কোন নিয়ম কী থেকে কী হলো, আর তার মধ্যে কোনগুলো আসলে বেতন হিসাবে ব্যবহার হয় তা দেখুন।",
+  "g.lawUpdates.s3":
+    "আপনার শেষ অনুমোদিত বেতন শুধু ওই নিয়মগুলো বদলে আবার হিসাব করা হয়, যাতে সিদ্ধান্তের আগেই খরচ দেখতে পান। কিছুই সংরক্ষণ হয় না।",
+  "g.lawUpdates.s4":
+    "বেছে নেওয়া তারিখ থেকে গ্রহণ করুন। আগের বেতন রান যে মান দিয়ে হিসাব হয়েছিল সেগুলোই রাখবে।",
+
   "g.ai.purpose":
     "এআই সহকারী: কোন মডেল চলবে, তারা কী পড়তে পারবে, আর প্রতিটি প্রশ্নে কত খরচ হয়েছে।",
   "g.ai.s1":
@@ -1003,6 +1027,8 @@ export const bn: Record<GuideKey, string> = {
   "p.home.task.openRuns": "{n}টি বেতন রান এখনো পরিশোধ হয়নি",
   "p.home.task.documentExpiry":
     "{n}টি কাগজের মেয়াদ শেষ বা ৩০ দিনের মধ্যে শেষ হবে",
+  "p.home.task.lawUpdates":
+    "সরকারি নিয়মের {n}টি নতুন প্যাক দেখে গ্রহণ করা বাকি",
   "p.home.quick.employee": "কর্মী যোগ করুন",
   "p.home.quick.run": "বেতন রান দেখুন",
   "p.home.quick.attendance": "হাজিরা দেখুন",

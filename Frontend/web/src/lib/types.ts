@@ -276,3 +276,111 @@ export interface Consent {
   givenUnder: string | null;
   notice: { version: string; en: string; bn: string };
 }
+
+/**
+ * Law updates (reshape plan W2). A rule pack is a published set of statutory
+ * values; a company starts using a version from a date. Before accepting one,
+ * the Admin is shown what changes and what it would do to payroll -- both
+ * computed, never by the model.
+ */
+export interface RulePackSummary {
+  id: string;
+  code: string;
+  version: string;
+  title: string;
+  notes: string | null;
+  status: string;
+  publishedAt: string;
+  values: number;
+  unverifiedValues: number;
+}
+
+export interface AcceptedRulePack {
+  packId: string;
+  pack: string;
+  effectiveFrom: string;
+  acceptedBy: string | null;
+  acceptedAt: string;
+  note: string | null;
+}
+
+export interface RulePackList {
+  packs: RulePackSummary[];
+  acceptedByMyCompany: AcceptedRulePack[];
+}
+
+/** Where a changed rule is read. 'reference' = no code reads it, so no effect. */
+export type RuleArea = "payroll" | "leave" | "tds" | "reference";
+
+export interface RuleChange {
+  key: string;
+  kind: "added" | "removed" | "changed";
+  area: RuleArea;
+  /** True = the payroll engine reads it, so a change moves payslips. */
+  engineInput: boolean;
+  what: string;
+  valueType: string;
+  unit: string | null;
+  before: unknown;
+  after: unknown;
+  descriptionEn: string;
+  descriptionBn: string | null;
+}
+
+export interface RulePackDiff {
+  pack: string;
+  comparedWith: string | null;
+  from: string;
+  alreadyAccepted: boolean;
+  unverifiedValues: number;
+  changes: RuleChange[];
+}
+
+export interface RulePackEmployeeImpact {
+  employeeId: string;
+  employeeCode: string;
+  name: string;
+  netBefore: string;
+  netAfter: string;
+  netDelta: string;
+  taxBefore: string;
+  taxAfter: string;
+  taxDelta: string;
+}
+
+/** GET /rule-packs/:id/impact, and POST /ai/rule-packs/:id/explain (same, plus the words). */
+export interface RulePackImpact {
+  pack: string;
+  comparedWith: string | null;
+  from: string;
+  unverifiedValues: number;
+  changes: RuleChange[];
+  basis: {
+    runId: string;
+    period: string;
+    runType: string;
+    state: string;
+  } | null;
+  note: string | null;
+  summary: {
+    employees: number;
+    employeesAffected: number;
+    netDelta: string;
+    taxDelta: string;
+  } | null;
+  outsidePayroll: Array<{
+    key: string;
+    area: RuleArea;
+    what: string;
+    before: unknown;
+    after: unknown;
+  }>;
+  employees: RulePackEmployeeImpact[];
+}
+
+export interface RulePackExplanation extends RulePackImpact {
+  explanation: string;
+  interactionId: string;
+  model: string;
+  reused: boolean;
+}

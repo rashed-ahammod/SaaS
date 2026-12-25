@@ -289,6 +289,27 @@ describe('the explanation', () => {
   });
 });
 
+describe('the dashboard', () => {
+  it('tells the Admin there is a newer pack to review', async () => {
+    const res = await co.md.api
+      .get(`${c}/portal/overview`)
+      .expect(200);
+    const item = res.body.attention.find(
+      (a: { key: string }) => a.key === 'lawUpdates',
+    );
+    // 2026.3 is in use; 2026.4 is published and not accepted
+    expect(item).toMatchObject({ count: 1, href: '/portal/law-updates' });
+  });
+
+  it('does not nag an employee, who cannot read rule packs', async () => {
+    const res = await co.rafi.api.get(`${c}/portal/overview`).expect(200);
+    // the item is built only for someone with rules.view, so it is simply absent
+    expect(
+      res.body.attention.find((a: { key: string }) => a.key === 'lawUpdates'),
+    ).toBeUndefined();
+  });
+});
+
 describe('accepting it', () => {
   /**
    * The plan's acceptance. The impact promised a number; after acceptance the
@@ -338,5 +359,14 @@ describe('accepting it', () => {
       value: '500000.00',
       pack: 'BD-LABOUR 2026.4',
     });
+  });
+});
+
+describe('the dashboard, after accepting', () => {
+  it('stops mentioning it once the newest pack is in use', async () => {
+    const res = await co.md.api.get(`${c}/portal/overview`).expect(200);
+    expect(
+      res.body.attention.find((a: { key: string }) => a.key === 'lawUpdates'),
+    ).toBeUndefined();
   });
 });
