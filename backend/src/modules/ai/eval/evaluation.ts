@@ -36,6 +36,62 @@ export interface EvalCase {
     flag: { code: string; message: string | null };
     seesSalary: boolean;
   };
+  /**
+   * Law-update cases (W2): the diff and impact AS THE AGENT GETS THEM. They are
+   * written out in full rather than computed, so a case pins one shape of
+   * change -- payroll-moving, outside payroll, nothing accepted yet -- and the
+   * grading can assert that the figures in the answer are these figures.
+   */
+  lawUpdate?: {
+    pack: string;
+    comparedWith: string | null;
+    from: string;
+    unverifiedValues: number;
+    changes: Array<{
+      key: string;
+      kind: string;
+      area: string;
+      engineInput: boolean;
+      what: string;
+      descriptionEn: string;
+      descriptionBn?: string | null;
+      valueType: string;
+      unit?: string | null;
+      before: unknown;
+      after: unknown;
+    }>;
+    basis: {
+      runId: string;
+      period: string;
+      runType: string;
+      state: string;
+    } | null;
+    note?: string | null;
+    summary: {
+      employees: number;
+      employeesAffected: number;
+      netDelta: string;
+      taxDelta: string;
+    } | null;
+    outsidePayroll?: Array<{
+      key: string;
+      area: string;
+      what: string;
+      before: unknown;
+      after: unknown;
+    }>;
+    employees: Array<{
+      employeeId: string;
+      employeeCode: string;
+      name: string;
+      netBefore: string;
+      netAfter: string;
+      netDelta: string;
+      taxBefore: string;
+      taxAfter: string;
+      taxDelta: string;
+    }>;
+  };
   /** bank match cases (graded on "choice: <key or none>") */
   bankFacts?: BankMatchFacts;
   /** document reader cases: a sample file and what it is (graded on the fields read, as JSON) */
@@ -119,7 +175,8 @@ export function loadCases(file: string): EvalCase[] {
       !c.document &&
       !c.cv &&
       !c.review &&
-      !c.assist
+      !c.assist &&
+      !c.lawUpdate
     )
       throw new Error(`Test case ${c.id} has neither a question nor facts`);
     if (c.cv && !c.post)

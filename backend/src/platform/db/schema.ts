@@ -1345,13 +1345,15 @@ export type AiFeature =
   | 'document_reader'
   | 'cv_screening'
   | 'review_draft'
-  | 'sales_assist';
+  | 'sales_assist'
+  | 'law_update_explanation';
 
 export interface AiSettingsTable {
   tenant_id: Defaulted<string>;
   enabled: Defaulted<boolean>;
   assistant_enabled: Defaulted<boolean>;
   payroll_explain_enabled: Defaulted<boolean>;
+  law_update_enabled: Defaulted<boolean>;
   bank_match_enabled: Defaulted<boolean>;
   document_reader_enabled: Defaulted<boolean>;
   cv_screening_enabled: Defaulted<boolean>;

@@ -20,6 +20,7 @@ import type { INestApplication } from '@nestjs/common';
 import { calculateMonthly, type MonthlyInput } from '../../src/payroll-engine/index.js';
 import { PayrollInputService } from '../../src/modules/payroll/payroll-input.service.js';
 import { ManualClock } from '../../src/platform/clock.js';
+import { FakeProvider } from '../../src/modules/ai/gateway/fake.provider.js';
 import { startApp } from './api-client.js';
 import { createBdCompany, type BdCompany } from './bd-company.js';
 import { appDb } from './helpers.js';
@@ -79,7 +80,7 @@ async function approveRun(runId: string) {
 }
 
 beforeAll(async () => {
-  app = await startApp({ clock });
+  app = await startApp({ clock, aiProvider: new FakeProvider() });
   co = await createBdCompany(app, db);
   c = `/companies/${co.companyId}`;
   packs = (await co.owner.get('/rule-packs').expect(200)).body.packs;
@@ -113,6 +114,9 @@ beforeAll(async () => {
   ).body.id;
   await co.hr.api.post(`/payroll-runs/${septemberRun}/calculate`).expect(200);
   await approveRun(septemberRun);
+
+  // the Admin switches AI on, as the portal's AI settings screen does
+  await co.md.api.put('/ai/settings', { enabled: true }).expect(200);
 }, 240_000);
 
 afterAll(async () => {
@@ -229,6 +233,59 @@ describe('what it would do to payroll', () => {
     ).body;
     expect(after.totals).toEqual(before.totals);
     expect(after.state).toBe('approved');
+  });
+});
+
+/**
+ * The agent. Everything it says about money comes from the diff and the replay
+ * above; it is never asked to work a figure out. These tests check the division
+ * of labour holds at the HTTP boundary, with the deterministic provider.
+ *
+ * This block must stay BEFORE "accepting it": once 2026.4 is the pack in force
+ * there is nothing left to explain, and these tests would pass vacuously on an
+ * empty diff rather than fail.
+ */
+describe('the explanation', () => {
+  it('comes with the same numbers the impact reports, and quotes them', async () => {
+    const res = await co.md.api
+      .post(`/ai/rule-packs/${packId('2026.4')}/explain?from=2026-09-01`, {})
+      .expect(200);
+
+    expect(res.body.explanation).toBeTruthy();
+    expect(res.body.summary.employeesAffected).toBeGreaterThan(0);
+    // the totals are on the response, and the words quote them
+    expect(res.body.explanation).toContain(res.body.summary.netDelta);
+    expect(res.body.changes.map((c: { key: string }) => c.key)).toContain(
+      'tax.salary.exemption_cap',
+    );
+  });
+
+  it('says the figures are provisional while the pack is unverified', async () => {
+    const res = await co.md.api
+      .post(`/ai/rule-packs/${packId('2026.4')}/explain?from=2026-09-01`, {})
+      .expect(200);
+    expect(res.body.unverifiedValues).toBeGreaterThan(0);
+    expect(res.body.explanation.toLowerCase()).toMatch(
+      /not verified|unverified|provisional/,
+    );
+  });
+
+  it('is reused for the same pack and date rather than paid for twice', async () => {
+    const first = await co.md.api
+      .post(`/ai/rule-packs/${packId('2026.4')}/explain?from=2026-10-01`, {})
+      .expect(200);
+    expect(first.body.reused).toBe(false);
+    const again = await co.md.api
+      .post(`/ai/rule-packs/${packId('2026.4')}/explain?from=2026-10-01`, {})
+      .expect(200);
+    expect(again.body.reused).toBe(true);
+    expect(again.body.explanation).toBe(first.body.explanation);
+  });
+
+  it('an employee cannot ask for it', async () => {
+    await co.rafi.api
+      .post(`/ai/rule-packs/${packId('2026.4')}/explain`, {})
+      .expect(403);
   });
 });
 

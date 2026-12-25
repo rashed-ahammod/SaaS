@@ -497,6 +497,8 @@ function policyAnswer(
 }
 
 function explainFacts(prompt: string, bn: boolean): string {
+  if (prompt.includes('Explain this rule change to the Admin'))
+    return explainRuleChange(prompt, bn);
   if (prompt.includes('TASK: bank_match')) return chooseBankMatch(prompt, bn);
   if (prompt.includes('TASK: cv_screening')) return screenCv(prompt, bn);
   if (prompt.includes('TASK: review_draft')) return draftReview(prompt, bn);
@@ -508,6 +510,84 @@ function explainFacts(prompt: string, bn: boolean): string {
   return bn
     ? `এই সতর্কতা (${code}) উঠেছে কারণ: ${message || 'নিয়মভিত্তিক যাচাইয়ে অস্বাভাবিকতা পাওয়া গেছে'}। কর্মীর ইনপুট যাচাই করুন; ঠিক থাকলে কারণ লিখে সতর্কতা মুছুন, ভুল হলে তথ্য ঠিক করে আবার হিসাব করুন।`
     : `This flag (${code}) was raised because: ${message || 'a rule-based check found something unusual'}. Check the employee's inputs; if they are right, clear the flag with a reason, otherwise fix the data and recalculate.`;
+}
+
+/**
+ * The law-update explanation (W2). Like the real agent, this quotes the numbers
+ * it is given and never works one out -- which is also what makes it useful as
+ * a fixture: the test set can assert that the figures on the screen are the
+ * figures the deterministic diff and replay produced, with nothing invented in
+ * between.
+ */
+function explainRuleChange(prompt: string, bn: boolean): string {
+  const match = /FACTS:\s*(\{[\s\S]*\})/.exec(prompt);
+  const facts = match ? JSON.parse(match[1]) : {};
+  const changes: Array<{
+    rule: string;
+    from: unknown;
+    to: unknown;
+    affectsPayslips: boolean;
+  }> = facts.changes ?? [];
+  const impact = facts.payrollImpact;
+  const out: string[] = [];
+
+  const value = (v: unknown) =>
+    v === null || v === undefined
+      ? bn
+        ? 'নেই'
+        : 'nothing'
+      : typeof v === 'object'
+        ? bn
+          ? 'একটি তালিকা'
+          : 'a list'
+        : String(v);
+
+  for (const c of changes) {
+    out.push(
+      bn
+        ? `${facts.pack} অনুযায়ী ${c.rule} ${value(c.from)} থেকে ${value(c.to)} হচ্ছে।`
+        : `Under ${facts.pack}, ${c.rule} changes from ${value(c.from)} to ${value(c.to)}.`,
+    );
+  }
+
+  const payslipChanges = changes.filter((c) => c.affectsPayslips);
+  if (payslipChanges.length === 0) {
+    out.push(
+      bn
+        ? 'এর কোনোটিই বেতন হিসাবের অংশ নয়, তাই কোনো পে-স্লিপ বদলাবে না।'
+        : 'None of these are read by the payroll calculation, so no payslip changes.',
+    );
+  } else if (impact) {
+    out.push(
+      bn
+        ? `${impact.basedOnPeriod} মাসের বেতন ধরে হিসাব করলে ${impact.employeesInThatPayroll} জনের মধ্যে ${impact.employeesAffected} জনের বেতন বদলাবে; মোট নিট পরিবর্তন ${impact.totalNetChange} টাকা এবং কর পরিবর্তন ${impact.totalTaxChange} টাকা।`
+        : `Replayed over the ${impact.basedOnPeriod} payroll, ${impact.employeesAffected} of ${impact.employeesInThatPayroll} employees are affected: total net change ${impact.totalNetChange} taka and total tax change ${impact.totalTaxChange} taka.`,
+    );
+  }
+
+  const outside = changes.filter((c) => !c.affectsPayslips);
+  if (outside.length && payslipChanges.length) {
+    out.push(
+      bn
+        ? `${outside.map((c) => c.rule).join(', ')} বেতন হিসাবের বাইরে, তাই পে-স্লিপে এর প্রভাব নেই।`
+        : `${outside.map((c) => c.rule).join(', ')} sits outside the payroll calculation, so it changes no payslip.`,
+    );
+  }
+
+  out.push(
+    bn
+      ? `${facts.effectiveFrom} তারিখ থেকে গ্রহণ করার আগে সংখ্যাগুলো দেখে নিন।`
+      : `Review the figures before accepting it from ${facts.effectiveFrom}.`,
+  );
+
+  if (Number(facts.unverifiedValues ?? 0) > 0) {
+    out.push(
+      bn
+        ? 'এই মানগুলো এখনো যাচাই করা হয়নি, তাই গেজেটের সাথে মিলিয়ে দেখার আগ পর্যন্ত সংখ্যাগুলো অস্থায়ী।'
+        : 'These values are not verified yet, so the figures are provisional until they are checked against the gazette.',
+    );
+  }
+  return out.join(' ');
 }
 
 /** Bank match: the option sharing the most words / numbers with the bank line; a tie or nothing in common -> none. */

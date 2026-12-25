@@ -181,6 +181,7 @@ export class AiGatewayService {
         cv_screening: settings?.cv_screening_enabled,
         review_draft: settings?.review_draft_enabled,
         sales_assist: settings?.sales_assist_enabled,
+        law_update_explanation: settings?.law_update_enabled,
       }[feature];
       if (!settings?.enabled || !featureOn)
         return { available: false, reason: 'switched_off' as const };

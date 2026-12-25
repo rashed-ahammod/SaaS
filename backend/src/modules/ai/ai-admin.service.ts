@@ -53,6 +53,7 @@ export class AiAdminService {
       cvScreeningEnabled: row?.cv_screening_enabled ?? true,
       reviewDraftEnabled: row?.review_draft_enabled ?? true,
       salesAssistEnabled: row?.sales_assist_enabled ?? true,
+      lawUpdateEnabled: row?.law_update_enabled ?? true,
       monthlyQuota: row?.monthly_quota ?? TIER_QUOTA[tenant.plan_tier],
       extraCredits: row?.extra_credits ?? 0,
       updatedAt: row?.updated_at ?? null,
@@ -74,6 +75,7 @@ export class AiAdminService {
       cv_screening_enabled: dto.cvScreeningEnabled ?? before.cvScreeningEnabled,
       review_draft_enabled: dto.reviewDraftEnabled ?? before.reviewDraftEnabled,
       sales_assist_enabled: dto.salesAssistEnabled ?? before.salesAssistEnabled,
+      law_update_enabled: dto.lawUpdateEnabled ?? before.lawUpdateEnabled,
       updated_by: requestContext.get().userId ?? null,
       updated_at: this.clock.now(),
     };
@@ -96,6 +98,7 @@ export class AiAdminService {
         cvScreeningEnabled: before.cvScreeningEnabled,
         reviewDraftEnabled: before.reviewDraftEnabled,
         salesAssistEnabled: before.salesAssistEnabled,
+        lawUpdateEnabled: before.lawUpdateEnabled,
       },
       after: {
         enabled: values.enabled,
@@ -106,6 +109,7 @@ export class AiAdminService {
         cvScreeningEnabled: values.cv_screening_enabled,
         reviewDraftEnabled: values.review_draft_enabled,
         salesAssistEnabled: values.sales_assist_enabled,
+        lawUpdateEnabled: values.law_update_enabled,
       },
     });
     return this.settings();

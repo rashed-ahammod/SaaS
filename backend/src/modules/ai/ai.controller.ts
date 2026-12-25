@@ -9,6 +9,9 @@
  *   Payroll reviewers (prepare / verify / approve):
  *     POST /payroll-flags/:flagId/explanation        plain-language explanation of a rule-based flag
  *
+ *   Admins deciding on a new rule pack (rules.view):
+ *     POST /ai/rule-packs/:packId/explain?from=      what this law change means and what it costs
+ *
  *   Bills and receipts (payables.manage, or an employee's own claims):
  *     POST /ai/document-reader                       multipart "file" + { kind: bill | receipt, companyId? }  -> fields to check
  *
@@ -24,6 +27,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -43,7 +47,9 @@ import {
 } from './documents/document-reader.service.js';
 import { AskAssistantDto, DocumentReadDto, FeedbackDto } from './dto/ai.dto.js';
 import { FlagExplanationsService } from './explanations/flag-explanations.service.js';
+import { LawUpdateService } from './explanations/law-update.service.js';
 import { AiGatewayService } from './gateway/ai-gateway.service.js';
+import { RulePackDiffQueryDto } from '../rules/dto/rules.dto.js';
 
 @Controller()
 export class AiController {
@@ -52,6 +58,7 @@ export class AiController {
     private readonly flagExplanationsService: FlagExplanationsService,
     private readonly aiGatewayService: AiGatewayService,
     private readonly documentReaderService: DocumentReaderService,
+    private readonly lawUpdateService: LawUpdateService,
   ) {}
 
   // POST /ai/document-reader
@@ -100,6 +107,20 @@ export class AiController {
   @HttpCode(200)
   feedback(@Param('id', ParseUUIDPipe) id: string, @Body() dto: FeedbackDto) {
     return this.aiGatewayService.feedback(id, dto.action, dto.note);
+  }
+
+  // POST /ai/rule-packs/:packId/explain?from=
+  @UseGuards(AuthGuard)
+  @RequirePermission('rules.view')
+  @ShortTransactions()
+  @SkipIdempotency()
+  @Post('ai/rule-packs/:packId/explain')
+  @HttpCode(200)
+  explainRulePack(
+    @Param('packId', ParseUUIDPipe) packId: string,
+    @Query() query: RulePackDiffQueryDto,
+  ) {
+    return this.lawUpdateService.explain(packId, query.from);
   }
 
   // POST /payroll-flags/:flagId/explanation

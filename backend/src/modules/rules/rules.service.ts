@@ -315,12 +315,14 @@ export class RulesService {
     } catch {
       current = null; // nothing accepted yet: everything reads as added
     }
+    const unverifiedValues = await this.unverifiedCount(packId);
     if (current?.packId === packId) {
       return {
         pack: `${pack.code} ${pack.version}`,
         comparedWith: current.label,
         from: onDate,
         alreadyAccepted: true,
+        unverifiedValues,
         changes: [] as RuleChange[],
       };
     }
@@ -334,8 +336,20 @@ export class RulesService {
       comparedWith: current?.label ?? null,
       from: onDate,
       alreadyAccepted: false,
+      unverifiedValues,
       changes: diffRulePacks(before, after, onDate),
     };
+  }
+
+  /** How many of a pack's values a compliance owner has not checked yet. */
+  private async unverifiedCount(packId: string): Promise<number> {
+    const row = await this.db.tx
+      .selectFrom('rule_values')
+      .select((eb) => eb.fn.countAll<number>().as('n'))
+      .where('pack_id', '=', packId)
+      .where('status', '=', 'verify')
+      .executeTakeFirst();
+    return Number(row?.n ?? 0);
   }
 
   /** Every value period of a pack, in the shape the pure diff takes. */

@@ -58,6 +58,7 @@ export class LawImpactService {
       pack: diff.pack,
       comparedWith: diff.comparedWith,
       from: diff.from,
+      unverifiedValues: diff.unverifiedValues,
       changes: diff.changes,
     };
     if (!run) {

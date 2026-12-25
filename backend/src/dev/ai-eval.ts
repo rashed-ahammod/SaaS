@@ -30,6 +30,7 @@ import { AssistantService } from '../modules/ai/assistant/assistant.service.js';
 import {
   ASSISTANT_PROMPT_VERSION,
   FLAG_PROMPT_VERSION,
+  LAW_UPDATE_PROMPT_VERSION,
 } from '../modules/ai/assistant/prompts.js';
 import {
   loadCases,
@@ -37,6 +38,7 @@ import {
   type EvalReport,
 } from '../modules/ai/eval/evaluation.js';
 import { FlagExplanationsService } from '../modules/ai/explanations/flag-explanations.service.js';
+import { LawUpdateService } from '../modules/ai/explanations/law-update.service.js';
 import { AiGatewayService } from '../modules/ai/gateway/ai-gateway.service.js';
 import {
   BANK_MATCH_PROMPT_VERSION,
@@ -203,6 +205,31 @@ async function main() {
       reports.push({
         feature: 'payroll_flag_explanation',
         promptVersion: FLAG_PROMPT_VERSION,
+        report,
+      });
+    }
+
+    if (!args.only || args.only === 'law_update_explanation') {
+      const lawUpdate = app.get(LawUpdateService, { strict: false });
+      const report = await runCases(
+        loadCases('test/ai-eval/law-update.yaml'),
+        config.ai.requiredPassRate,
+        async (c) => {
+          // the facts a real diff and replay would have produced, written out in the case
+          const facts = c.lawUpdate as unknown as Parameters<
+            LawUpdateService['explainFacts']
+          >[0];
+          const result = await as(reviewer, c.language, () =>
+            lawUpdate.explainFacts(facts, `eval:${c.id}`, true),
+          );
+          return { answer: result.answer, toolsUsed: [] };
+        },
+        resolve,
+        pauseMs,
+      );
+      reports.push({
+        feature: 'law_update_explanation',
+        promptVersion: LAW_UPDATE_PROMPT_VERSION,
         report,
       });
     }

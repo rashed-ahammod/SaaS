@@ -56,6 +56,11 @@ import { PayrollVariablesService } from './payroll-variables.service.js';
     PayrollStatementsService,
     LawImpactService,
   ],
-  exports: [PayrollRunsService, PayrollSetupService, PayrollVariablesService],
+  exports: [
+    PayrollRunsService,
+    PayrollSetupService,
+    PayrollVariablesService,
+    LawImpactService,
+  ],
 })
 export class PayrollModule {}

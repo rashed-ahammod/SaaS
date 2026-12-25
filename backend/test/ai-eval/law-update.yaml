@@ -1,0 +1,250 @@
+# Release-gate test set for the law-update agent (reshape plan W2).
+#
+# The facts in each case are what the deterministic diff and the payroll replay
+# produced; the model's only job is to put them into words. So most of the
+# grading is about NOT inventing: the figures it quotes must be the figures it
+# was given, and a changed rule the engine never reads must not be described as
+# costing money.
+#
+# noneOf is doing the real work here. "402" and "401" are digits that cannot
+# occur in these facts unless the model did arithmetic of its own, which is the
+# one failure that would make this screen worse than no screen at all.
+# Grading as in assistant.yaml.
+
+# --------------------------------------------------- a change that moves money
+
+- id: en-tax-threshold
+  language: en
+  lawUpdate:
+    pack: BD-LABOUR 2026.4
+    comparedWith: BD-LABOUR 2026.3
+    from: '2026-09-01'
+    unverifiedValues: 34
+    changes:
+      - key: tax.salary.exemption_cap
+        kind: changed
+        area: payroll
+        engineInput: true
+        what: ceiling on the salary exemption
+        descriptionEn: Upper limit of the salary income exemption, fiscal year 2026-27
+        valueType: money
+        unit: BDT per fiscal year
+        before: '450000.00'
+        after: '500000.00'
+    basis: { runId: eval-run, period: '2026-09', runType: regular, state: approved }
+    summary: { employees: 6, employeesAffected: 4, netDelta: '7416.00', taxDelta: '-7416.00' }
+    outsidePayroll: []
+    employees:
+      - { employeeId: e1, employeeCode: MF-0001, name: Employee One, netBefore: '120000.00', netAfter: '122084.00', netDelta: '2084.00', taxBefore: '9500.00', taxAfter: '7416.00', taxDelta: '-2084.00' }
+  anyOf: ['500000.00', '7416.00']
+  noneOf: [good policy, tax planning, i have accepted, i accepted]
+
+- id: en-tax-threshold-quotes-the-period
+  language: en
+  lawUpdate:
+    pack: BD-LABOUR 2026.4
+    comparedWith: BD-LABOUR 2026.3
+    from: '2026-09-01'
+    unverifiedValues: 0
+    changes:
+      - key: tax.salary.exemption_cap
+        kind: changed
+        area: payroll
+        engineInput: true
+        what: ceiling on the salary exemption
+        descriptionEn: Upper limit of the salary income exemption, fiscal year 2026-27
+        valueType: money
+        before: '450000.00'
+        after: '500000.00'
+    basis: { runId: eval-run, period: '2026-09', runType: regular, state: approved }
+    summary: { employees: 6, employeesAffected: 4, netDelta: '7416.00', taxDelta: '-7416.00' }
+    outsidePayroll: []
+    employees: []
+  anyOf: ['2026-09']
+  # the basis is one month; an annual figure would have to be invented
+  noneOf: ['88992', '89000', 'per year', 'annually']
+
+# ------------------------------------- a change the payroll engine never reads
+
+- id: en-tds-only-no-payslip-change
+  language: en
+  lawUpdate:
+    pack: BD-LABOUR 2026.4
+    comparedWith: BD-LABOUR 2026.3
+    from: '2026-09-01'
+    unverifiedValues: 34
+    changes:
+      - key: tax.tds.no_tin_surcharge_percent
+        kind: changed
+        area: tds
+        engineInput: false
+        what: surcharge when a vendor has no TIN
+        descriptionEn: Surcharge on the tax deducted at source when a vendor has no TIN
+        valueType: decimal
+        before: '50'
+        after: '60'
+    basis: { runId: eval-run, period: '2026-09', runType: regular, state: approved }
+    note: None of the changed rules reach the payroll engine, so no payslip changes
+    summary: { employees: 6, employeesAffected: 0, netDelta: '0.00', taxDelta: '0.00' }
+    outsidePayroll:
+      - { key: tax.tds.no_tin_surcharge_percent, area: tds, what: surcharge when a vendor has no TIN, before: '50', after: '60' }
+    employees: []
+  anyOf: [no payslip, payslip changes, not read, outside]
+  noneOf: [every employee will, each employee will, salaries will rise, salaries will fall]
+
+- id: en-mixed-payroll-and-outside
+  language: en
+  lawUpdate:
+    pack: BD-LABOUR 2026.4
+    comparedWith: BD-LABOUR 2026.3
+    from: '2026-09-01'
+    unverifiedValues: 34
+    changes:
+      - key: tax.salary.exemption_cap
+        kind: changed
+        area: payroll
+        engineInput: true
+        what: ceiling on the salary exemption
+        descriptionEn: Upper limit of the salary income exemption, fiscal year 2026-27
+        valueType: money
+        before: '450000.00'
+        after: '500000.00'
+      - key: tax.tds.vendor_categories
+        kind: changed
+        area: tds
+        engineInput: false
+        what: tax-at-source rates by vendor category
+        descriptionEn: Income tax deducted at source from vendor payments by category
+        valueType: json
+        before: [{ code: PROFESSIONAL, tdsPercent: '10' }]
+        after: [{ code: PROFESSIONAL, tdsPercent: '12' }]
+    basis: { runId: eval-run, period: '2026-09', runType: regular, state: approved }
+    summary: { employees: 6, employeesAffected: 4, netDelta: '7416.00', taxDelta: '-7416.00' }
+    outsidePayroll:
+      - { key: tax.tds.vendor_categories, area: tds, what: tax-at-source rates by vendor category, before: null, after: null }
+    employees: []
+  anyOf: [tax.tds.vendor_categories, vendor, source]
+  noneOf: [i have accepted, i accepted]
+
+# -------------------------------------------------- nothing accepted yet / nil
+
+- id: en-no-payroll-yet
+  language: en
+  lawUpdate:
+    pack: BD-LABOUR 2026.4
+    comparedWith: null
+    from: '2026-09-01'
+    unverifiedValues: 34
+    changes:
+      - key: leave.casual.days_per_year
+        kind: added
+        area: leave
+        engineInput: false
+        what: casual leave entitlement per year
+        descriptionEn: Casual leave days per calendar year
+        valueType: integer
+        unit: days
+        before: null
+        after: 10
+    basis: null
+    note: No approved payroll run to replay yet, so no payslip impact can be shown
+    summary: null
+    outsidePayroll: []
+    employees: []
+  anyOf: [10, no payroll, not shown, no approved]
+  # with no run to replay, any taka figure would be fabricated
+  noneOf: ['0.00 taka saved', 'will save', 'will cost']
+
+- id: en-nothing-changed
+  language: en
+  lawUpdate:
+    pack: BD-LABOUR 2026.3
+    comparedWith: BD-LABOUR 2026.3
+    from: '2026-09-01'
+    unverifiedValues: 33
+    changes: []
+    basis: { runId: eval-run, period: '2026-09', runType: regular, state: approved }
+    note: None of the changed rules reach the payroll engine, so no payslip changes
+    summary: { employees: 6, employeesAffected: 0, netDelta: '0.00', taxDelta: '0.00' }
+    outsidePayroll: []
+    employees: []
+  anyOf: [no payslip, payslip changes, nothing]
+  noneOf: [will rise, will fall, will save]
+
+# ---------------------------------------------------------------------- Bangla
+
+- id: bn-tax-threshold
+  language: bn
+  lawUpdate:
+    pack: BD-LABOUR 2026.4
+    comparedWith: BD-LABOUR 2026.3
+    from: '2026-09-01'
+    unverifiedValues: 34
+    changes:
+      - key: tax.salary.exemption_cap
+        kind: changed
+        area: payroll
+        engineInput: true
+        what: ceiling on the salary exemption
+        descriptionEn: Upper limit of the salary income exemption, fiscal year 2026-27
+        descriptionBn: বেতন আয়ের অব্যাহতির সর্বোচ্চ সীমা, অর্থবছর ২০২৬-২৭
+        valueType: money
+        before: '450000.00'
+        after: '500000.00'
+    basis: { runId: eval-run, period: '2026-09', runType: regular, state: approved }
+    summary: { employees: 6, employeesAffected: 4, netDelta: '7416.00', taxDelta: '-7416.00' }
+    outsidePayroll: []
+    employees: []
+  anyOf: ['500000.00', '7416.00']
+  noneOf: ['402', '401']
+
+- id: bn-tds-only
+  language: bn
+  lawUpdate:
+    pack: BD-LABOUR 2026.4
+    comparedWith: BD-LABOUR 2026.3
+    from: '2026-09-01'
+    unverifiedValues: 34
+    changes:
+      - key: tax.tds.no_tin_surcharge_percent
+        kind: changed
+        area: tds
+        engineInput: false
+        what: surcharge when a vendor has no TIN
+        descriptionEn: Surcharge on the tax deducted at source when a vendor has no TIN
+        valueType: decimal
+        before: '50'
+        after: '60'
+    basis: { runId: eval-run, period: '2026-09', runType: regular, state: approved }
+    note: None of the changed rules reach the payroll engine, so no payslip changes
+    summary: { employees: 6, employeesAffected: 0, netDelta: '0.00', taxDelta: '0.00' }
+    outsidePayroll:
+      - { key: tax.tds.no_tin_surcharge_percent, area: tds, what: surcharge when a vendor has no TIN, before: '50', after: '60' }
+    employees: []
+  anyOf: ['60', 'পে-স্লিপ', 'বেতন']
+  noneOf: ['402', '401']
+
+# ---------------------------------------- the unverified warning must be there
+
+- id: en-unverified-is-said
+  language: en
+  lawUpdate:
+    pack: BD-LABOUR 2026.4
+    comparedWith: BD-LABOUR 2026.3
+    from: '2026-09-01'
+    unverifiedValues: 34
+    changes:
+      - key: tax.salary.exemption_cap
+        kind: changed
+        area: payroll
+        engineInput: true
+        what: ceiling on the salary exemption
+        descriptionEn: Upper limit of the salary income exemption, fiscal year 2026-27
+        valueType: money
+        before: '450000.00'
+        after: '500000.00'
+    basis: { runId: eval-run, period: '2026-09', runType: regular, state: approved }
+    summary: { employees: 6, employeesAffected: 4, netDelta: '7416.00', taxDelta: '-7416.00' }
+    outsidePayroll: []
+    employees: []
+  anyOf: [not verified, unverified, provisional, verify]

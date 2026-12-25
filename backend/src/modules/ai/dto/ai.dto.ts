@@ -104,6 +104,10 @@ export class UpdateAiSettingsDto {
   @IsOptional()
   @IsBoolean()
   salesAssistEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  lawUpdateEnabled?: boolean;
 }
 
 /** POST /ai/policy-documents   { "title": "Leave policy 2026", "language": "en", "body": "# Casual leave\n..." } */
