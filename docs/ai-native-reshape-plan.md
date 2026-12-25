@@ -112,9 +112,20 @@ Built on 25 December 2026. Tests after it: **951 unit** (43 files) and **560
 integration** (46 files) on the backend, **69** on the web, lint and typecheck
 clean on both. The
 release gate for the new prompt version passes offline at **41/41** with the
-deterministic fakes.
+deterministic fakes, and against the real model (`gemini-3.5-flash-lite`) at
+**41/41** on `assistant-v3`.
 
-Four things are worth knowing because they changed the design, not just the code:
+Five things are worth knowing because they changed the design, not just the code:
+
+- **The model is given the calendar; it does not count days.** The first live run
+  of this test set scored 40/41, and the one failure was the showcase case. Told
+  that today was Thursday 2026-10-29, the model answered *"This Thursday
+  (2026-10-30) is not a working day, so you don't need to take leave for it."*
+  2026-10-30 is a Friday. The reasoning was sound and the arithmetic was wrong,
+  which is the whole problem with asking a language model to count days against a
+  calendar it cannot see. `assistant-v3` ships the next fourteen days in the
+  prompt, dated and named, with one rule: read the date off the list, never work
+  it out. About a hundred tokens on a prompt that is cached anyway.
 
 - **A failing prepare tool now tells the user why.** `toolError` used to flatten
   every failure to "not available", which is right for a read tool and useless
