@@ -162,6 +162,17 @@ services:
       - key: ALLOW_UNVERIFIED_RULES
         value: true
 
+      # Who may create a workspace (W3). A company signs up by uploading its own
+      # staff list, which is the demo's opening move -- but a sign-up page open
+      # to the internet on a free instance is an invitation to fill the database
+      # with junk, so it takes an invite code, comma-separated here.
+      #
+      # LEFT UNSET THE PAGE ANSWERS 404. That is deliberate and not a fault: a
+      # server that was given no codes has decided not to accept sign-ups. It
+      # does mean /sign-up looks broken until a value is typed in the dashboard.
+      - key: SIGNUP_INVITE_CODES
+        sync: false
+
       # --- off for now ---
       - key: OUTBOX_WEBHOOK_BASE_URL
         value: '' # no free host for n8n; events stay pending, in-app
