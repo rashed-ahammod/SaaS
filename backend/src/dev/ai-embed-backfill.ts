@@ -16,6 +16,7 @@
 import { NestFactory } from '@nestjs/core';
 import { sql } from 'kysely';
 import { AppModule } from '../app.module.js';
+import { loadConfig } from '../config/config.js';
 import { EmbeddingsService } from '../modules/ai/embeddings/embeddings.service.js';
 import { DatabaseService } from '../platform/db/database.service.js';
 
@@ -42,12 +43,25 @@ async function main() {
       );
     console.log(`Embedding provider ${provider}, model ${model}`);
 
-    const tenants = await db.kysely
-      .selectFrom('tenants')
-      .select(['id', 'slug'])
-      .$if(!!args.workspace, (q) => q.where('slug', '=', args.workspace!))
-      .orderBy('slug')
-      .execute();
+    // The tenant list is read as erp_owner. DatabaseService defaults to
+    // erp_app, whose only policy on `tenants` is tenant_self -- it sees the one
+    // workspace of the open request's tenant, and this script has no request,
+    // so the list came back empty and every run died on "No matching
+    // workspace" (found against the live database, 2026-12-26). erp_owner has
+    // owner_slug_lookup for exactly this: a lookup with no tenant in context.
+    // The chunk work below stays on erp_app, inside db.withTenant.
+    const ownerDb = new DatabaseService(loadConfig(), 'erp_owner');
+    let tenants: { id: string; slug: string }[];
+    try {
+      tenants = await ownerDb.kysely
+        .selectFrom('tenants')
+        .select(['id', 'slug'])
+        .$if(!!args.workspace, (q) => q.where('slug', '=', args.workspace!))
+        .orderBy('slug')
+        .execute();
+    } finally {
+      await ownerDb.close();
+    }
     if (!tenants.length) throw new Error('No matching workspace');
 
     let done = 0;
