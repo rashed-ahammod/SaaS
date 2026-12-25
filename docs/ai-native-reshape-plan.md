@@ -183,7 +183,8 @@ Confirm, and the request appears in the manager's approvals inbox through the no
 
 Built on 25 December 2026. Tests after it: **976 unit** and **576 integration** on the
 backend, **69** on the web, lint and typecheck clean on both. The release gate for
-`law-update-v1` passes offline at **9/9**.
+`law-update-v1` passes offline at **9/9** and against the real model
+(`gemini-3.5-flash-lite`) at **9/9**.
 
 **The day-7 question has a better answer than this plan feared.** The check it
 asked for -- how rule values reach the engine, and whether a full what-if is too
